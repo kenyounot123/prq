@@ -331,9 +331,9 @@ func TestActionCopyAllUsesGroupedDashboardOrder(t *testing.T) {
 	next, _ = next.Update(cmd())
 	got := next.(Model)
 
-	want := app.FormatSlackList([]app.PullRequest{blocked, ready, waiting, draft})
+	want := app.FormatSlackList([]app.PullRequest{ready, blocked, waiting, draft})
 	if copied != want {
-		t.Fatalf("copied Slack list = %q, want blocked, ready, waiting, draft order %q", copied, want)
+		t.Fatalf("copied Slack list = %q, want ready, blocked, waiting, draft order %q", copied, want)
 	}
 	if got.status.text != "Copied 4 pull requests." {
 		t.Fatalf("copy-all status = %q, want success confirmation", got.status.text)
@@ -740,7 +740,7 @@ func TestHelpKeyTogglesExpandedHelp(t *testing.T) {
 	if !model.showHelp {
 		t.Fatal("help key did not expand help")
 	}
-	if footer := footerText(model); !strings.Contains(footer, "copy all as Slack") {
+	if footer := footerText(model); !strings.Contains(footer, "copy all URLs") {
 		t.Fatalf("expanded footer = %q", footer)
 	}
 	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "?", Code: '?'}))
@@ -827,7 +827,7 @@ func TestCheckboxesAreIndependentOfHighlight(t *testing.T) {
 	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "a", Code: 'a'}))
 	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "a", Code: 'a'}))
 	if len(model.checked) != len(model.pullRequests) {
-		t.Fatalf("select all checked %d PRs, want all %d including the collapsed draft", len(model.checked), len(model.pullRequests))
+		t.Fatalf("select all checked %d PRs, want all %d including expanded drafts", len(model.checked), len(model.pullRequests))
 	}
 	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Code: tea.KeyEscape}))
 	if len(model.checked) != 0 {
@@ -835,28 +835,14 @@ func TestCheckboxesAreIndependentOfHighlight(t *testing.T) {
 	}
 }
 
-func TestSelectionKeysAreNoOpsOnACollapsedGroupHeader(t *testing.T) {
-	copied := false
-	opened := false
+func TestRemovedGroupNavigationKeysAreNoOps(t *testing.T) {
 	model := renderTestModel()
-	model.deps.Copy = func(context.Context, string) error { copied = true; return nil }
-	model.deps.Open = func(context.Context, string) error { opened = true; return nil }
-	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Code: tea.KeyTab}))
-	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Code: tea.KeyTab}))
-	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Code: tea.KeyTab}))
-	if _, ok := model.selectedPullRequest(); ok {
-		t.Fatal("cursor is not on the collapsed draft header")
-	}
-
-	for _, key := range []tea.Key{{Code: tea.KeySpace, Text: " "}, {Code: 'c', Text: "c"}, {Code: 'o', Text: "o"}} {
-		next, cmd := model.Update(tea.KeyPressMsg(key))
-		if cmd != nil {
-			t.Fatalf("key %q on a header returned a command", key.Text)
+	before := selectedID(model)
+	for _, key := range []tea.Key{{Code: tea.KeyTab}, {Code: tea.KeyEnter}} {
+		model = updateModel(t, model, tea.KeyPressMsg(key))
+		if got := selectedID(model); got != before {
+			t.Fatalf("key %q moved the cursor from %q to %q", key, before, got)
 		}
-		model = next.(Model)
-	}
-	if len(model.checked) != 0 || copied || opened {
-		t.Fatalf("header actions had effects: checked %#v copied %v opened %v", model.checked, copied, opened)
 	}
 }
 

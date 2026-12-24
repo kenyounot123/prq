@@ -10,13 +10,10 @@ import (
 )
 
 const (
-	wideLayoutMin   = 100
-	pageMargin      = 1
-	summaryRows     = 1
-	spacerRows      = 1
-	headerRows      = summaryRows + spacerRows
-	wideListPercent = 60
-	stackedRuleRows = 1
+	pageMargin  = 1
+	summaryRows = 1
+	spacerRows  = 1
+	headerRows  = summaryRows + spacerRows
 )
 
 type statusKind int
@@ -67,7 +64,6 @@ type Model struct {
 	height       int
 	showHelp     bool
 	status       statusLine
-	collapsed    map[app.StatusGroup]bool
 	scrollTop    int
 	generation   uint64
 	deps         Dependencies
@@ -87,7 +83,6 @@ func NewModel(
 		refreshing:   true,
 		cacheWarning: cacheWarning,
 		checked:      make(map[string]bool),
-		collapsed:    map[app.StatusGroup]bool{app.StatusDraft: true},
 		deps:         deps,
 	}
 	if cached != nil {
@@ -112,41 +107,9 @@ func (m Model) contentWidth() int {
 }
 
 func (m Model) chromeRows() int {
-	rows := headerRows + len(m.footerLines())
-	if len(m.checked) > 0 {
-		rows++
-	}
-	return rows
+	return headerRows + len(m.footerLines())
 }
 
 func (m Model) bodyHeight() int {
 	return max(0, m.height-m.chromeRows())
-}
-
-type bodyLayout struct {
-	wide                     bool
-	listWidth, detailWidth   int
-	listHeight, detailHeight int
-}
-
-func layoutBody(width, height int) bodyLayout {
-	if width >= wideLayoutMin {
-		available := max(0, width-columnSeparatorWidth)
-		listWidth := available * wideListPercent / 100
-		return bodyLayout{
-			wide:         true,
-			listWidth:    listWidth,
-			detailWidth:  available - listWidth,
-			listHeight:   height,
-			detailHeight: height,
-		}
-	}
-	stacked := max(0, height-stackedRuleRows)
-	detailHeight := stacked / 2
-	return bodyLayout{
-		listWidth:    width,
-		detailWidth:  width,
-		listHeight:   stacked - detailHeight,
-		detailHeight: detailHeight,
-	}
 }

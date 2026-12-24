@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,7 +20,10 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.generation++
 		m.status = statusLine{}
 		if msg.err == nil {
-			target := m.cursorTarget()
+			targetID := ""
+			if selected, ok := m.selectedPullRequest(); ok {
+				targetID = selected.ID
+			}
 			checked := make(map[string]bool)
 			for _, pullRequest := range msg.result.Snapshot.PullRequests {
 				if m.checked[pullRequest.ID] {
@@ -33,7 +35,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.pullRequests = slices.Clone(msg.result.Snapshot.PullRequests)
 			m.fetchedAt = msg.result.Snapshot.FetchedAt
 			rows := m.rows()
-			if index, ok := m.locate(rows, target); ok {
+			if index, ok := m.locatePullRequest(rows, targetID); ok {
 				m.selected = index
 			} else {
 				m.selected = m.nearestNavigable(rows, oldSelected)
@@ -140,44 +142,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.selected = m.stepCursor(m.rows(), 1)
 		case "up":
 			m.selected = m.stepCursor(m.rows(), -1)
-		case "tab":
-			m.selected = m.nextGroupCursor(m.rows())
-		case "enter":
-			m = m.toggleGroupAtCursor()
 		}
 	}
 	return m, nil
 }
 
 var noPullRequestSelected = statusLine{text: "No pull request selected.", kind: statusWarning}
-
-func (m Model) toggleGroupAtCursor() Model {
-	rows := m.rows()
-	if m.selected < 0 || m.selected >= len(rows) {
-		return m
-	}
-	group := rows[m.selected].group
-	m.collapsed = maps.Clone(m.collapsed)
-	if m.collapsed == nil {
-		m.collapsed = make(map[app.StatusGroup]bool)
-	}
-	expanding := m.collapsed[group]
-	m.collapsed[group] = !expanding
-	for index, row := range m.rows() {
-		if row.group != group {
-			continue
-		}
-		if expanding && !row.isHeader() {
-			m.selected = index
-			break
-		}
-		if !expanding && row.isHeader() {
-			m.selected = index
-			break
-		}
-	}
-	return m
-}
 
 func (m Model) selectedPullRequest() (app.PullRequest, bool) {
 	rows := m.rows()

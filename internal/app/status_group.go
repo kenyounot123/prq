@@ -10,7 +10,7 @@ const (
 )
 
 func StatusGroups() []StatusGroup {
-	return []StatusGroup{StatusBlocked, StatusReady, StatusWaiting, StatusDraft}
+	return []StatusGroup{StatusReady, StatusBlocked, StatusWaiting, StatusDraft}
 }
 
 func StatusGroupOf(pr PullRequest) StatusGroup {

@@ -8,18 +8,14 @@ import (
 )
 
 var (
-	accentColor    = lipgloss.Color("#A48BFF")
-	greenColor     = lipgloss.Color("#7FD88F")
-	amberColor     = lipgloss.Color("#F2B45A")
-	errorColor     = lipgloss.Color("#F38BA8")
-	mutedColor     = lipgloss.Color("#6B7086")
-	secondaryColor = lipgloss.Color("#8A8FA3")
-	textColor      = lipgloss.Color("#E6E6EA")
-	bodyColor      = lipgloss.Color("#B9BDCC")
-	ruleColor      = lipgloss.Color("#33374A")
-	titleColor     = lipgloss.Color("#FFFFFF")
-	onAccentColor  = lipgloss.Color("#1E2029")
-	trayDimColor   = lipgloss.Color("#2B2250")
+	accentColor    = lipgloss.Color("#A992FF")
+	greenColor     = lipgloss.Color("#8BE0A4")
+	amberColor     = lipgloss.Color("#F5BD63")
+	errorColor     = lipgloss.Color("#FF8FA3")
+	mutedColor     = lipgloss.Color("#7E879B")
+	secondaryColor = lipgloss.Color("#98A0B3")
+	textColor      = lipgloss.Color("#E8EAF0")
+	onAccentColor  = lipgloss.Color("#1D1333")
 )
 
 type groupPresentation struct {
@@ -32,12 +28,8 @@ type groupPresentation struct {
 var groupPresentations = [...]groupPresentation{
 	app.StatusBlocked: {glyph: "✗", label: "BLOCKED", shortLabel: "blocked", color: errorColor},
 	app.StatusReady:   {glyph: "●", label: "READY TO MERGE", shortLabel: "ready", color: greenColor},
-	app.StatusWaiting: {glyph: "○", label: "WAITING ON REVIEW", shortLabel: "review", color: amberColor},
+	app.StatusWaiting: {glyph: "○", label: "WAITING ON REVIEW", shortLabel: "waiting", color: amberColor},
 	app.StatusDraft:   {glyph: "◇", label: "DRAFT", shortLabel: "draft", color: secondaryColor},
-}
-
-var summaryOrder = [...]app.StatusGroup{
-	app.StatusReady, app.StatusWaiting, app.StatusBlocked, app.StatusDraft,
 }
 
 func presentationOf(group app.StatusGroup) groupPresentation {
@@ -70,9 +62,6 @@ func (m Model) rows() []listRow {
 			continue
 		}
 		rows = append(rows, listRow{group: group, pullRequestIndex: headerRow})
-		if m.collapsed[group] {
-			continue
-		}
 		for _, index := range groups[group] {
 			rows = append(rows, listRow{group: group, pullRequestIndex: index})
 		}
@@ -92,7 +81,7 @@ func (m Model) groupedPullRequests() []app.PullRequest {
 }
 
 func (m Model) isNavigable(row listRow) bool {
-	return !row.isHeader() || m.collapsed[row.group]
+	return !row.isHeader()
 }
 
 func (m Model) firstNavigable(rows []listRow) int {
@@ -113,19 +102,6 @@ func (m Model) stepCursor(rows []listRow, delta int) int {
 	return m.selected
 }
 
-func (m Model) nextGroupCursor(rows []listRow) int {
-	if m.selected < 0 || m.selected >= len(rows) {
-		return m.firstNavigable(rows)
-	}
-	current := rows[m.selected].group
-	for index := m.selected + 1; index < len(rows); index++ {
-		if rows[index].group != current && m.isNavigable(rows[index]) {
-			return index
-		}
-	}
-	return m.firstNavigable(rows)
-}
-
 func (m Model) nearestNavigable(rows []listRow, index int) int {
 	if len(rows) == 0 {
 		return 0
@@ -144,51 +120,9 @@ func (m Model) nearestNavigable(rows []listRow, index int) int {
 	return 0
 }
 
-type cursorTarget struct {
-	pullRequestID string
-	group         app.StatusGroup
-	onHeader      bool
-	valid         bool
-}
-
-func (m Model) cursorTarget() cursorTarget {
-	rows := m.rows()
-	if m.selected < 0 || m.selected >= len(rows) {
-		return cursorTarget{}
-	}
-	row := rows[m.selected]
-	if row.isHeader() {
-		return cursorTarget{group: row.group, onHeader: true, valid: true}
-	}
-	return cursorTarget{pullRequestID: m.pullRequests[row.pullRequestIndex].ID, valid: true}
-}
-
-func (m Model) locate(rows []listRow, target cursorTarget) (int, bool) {
-	if !target.valid {
-		return 0, false
-	}
+func (m Model) locatePullRequest(rows []listRow, id string) (int, bool) {
 	for index, row := range rows {
-		switch {
-		case target.onHeader && row.isHeader() && row.group == target.group:
-			return index, true
-		case !target.onHeader && !row.isHeader() && m.pullRequests[row.pullRequestIndex].ID == target.pullRequestID:
-			return index, true
-		}
-	}
-	if target.onHeader {
-		return 0, false
-	}
-	for _, pullRequest := range m.pullRequests {
-		if pullRequest.ID == target.pullRequestID {
-			return headerRowOf(rows, app.StatusGroupOf(pullRequest))
-		}
-	}
-	return 0, false
-}
-
-func headerRowOf(rows []listRow, group app.StatusGroup) (int, bool) {
-	for index, row := range rows {
-		if row.isHeader() && row.group == group {
+		if !row.isHeader() && m.pullRequests[row.pullRequestIndex].ID == id {
 			return index, true
 		}
 	}
