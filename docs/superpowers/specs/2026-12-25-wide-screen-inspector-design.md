@@ -85,7 +85,7 @@ existing selection and copy behavior is unchanged.
 
 ## Verification
 
-- Wide, full-width and narrow golden views cover 157, 300 and 80 columns.
+- Golden views cover 157, 220, 300 and 80 columns.
 - Tests cover full-width expansion and page margins, the anchored why order,
   the inspector's review/check/failing content, and `d` toggling the rail or
   narrow detail page.

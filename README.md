@@ -14,25 +14,29 @@ needed`), what is waiting (`review required`, `◌ checks pending`), or which
 check is blocking it. Checkboxes let you select a subset to copy, and the header
 and footer show the selection.
 
-On wide terminals a compact inspector card beside the list follows the
-highlighted pull request. It shows its review state, check state, and the names
-of failing checks. The dashboard fills the terminal width between one-column
-page margins: the list takes the remaining space beside the fixed 37-column
-inspector, and the `why` column stays anchored next to the PR label instead of
-drifting to the far right. Descriptions still live in GitHub: press `o` to open
-the highlighted pull request.
+The dashboard only queries the organization and repository allowlist chosen
+during setup; it does not scan local checkouts or discover other repositories.
+Run `prq setup` to replace the selection.
+
+On terminals 132 columns and wider, a compact inspector card beside the list
+follows the highlighted pull request. It shows its review state, check state,
+and the names of failing checks. The dashboard fills the terminal width between
+one-column page margins: the list takes the remaining space beside the fixed
+37-column inspector, and the `why` column stays anchored next to the PR label
+instead of drifting to the far right. Descriptions still live in GitHub: press
+`o` to open the highlighted pull request.
 
 The dashboard displays cached results immediately, refreshes from GitHub in the
 background, and keeps usable cached data visible if a refresh fails.
 
-![PRQ in a wide terminal](docs/assets/prq-wide.svg)
+![PRQ filling a 220-column terminal](docs/assets/prq-wide.svg)
 
-At narrower terminal widths the inspector is hidden and the list uses the full
-width. Press `d` to open the same inspector as a detail page. The header drops
-the open count and then lower-priority group counts, and the footer drops hints
+Below 132 columns the inspector is hidden and the list uses the full width.
+Press `d` to open the same inspector as a detail page. The header drops the
+open count and then lower-priority group counts, and the footer drops hints
 before it truncates:
 
-![PRQ in a narrow terminal](docs/assets/prq-narrow.svg)
+![PRQ at 80 columns with the narrow list layout](docs/assets/prq-narrow.svg)
 
 ## Status: macOS-only v1
 
@@ -46,8 +50,7 @@ Version 1 does not include:
 - Slack API or webhook integration
 - Reminder tracking or scheduled notifications
 - AI-generated summaries
-- A public JSON interface or general-purpose `list`, `copy`, or `open`
-  subcommands
+- A general-purpose `list`, `copy`, or `open` subcommand
 - A native menu-bar or SwiftUI application
 - Linux or Windows support
 - GitHub Enterprise Server support
@@ -151,7 +154,7 @@ names of any failing checks, how many checks ran, and timestamps.
 | `c` | Copy checked pull request URLs; when none are checked, copy the highlighted URL |
 | `C` | Copy all pull request URLs |
 | `r` | Refresh from GitHub |
-| `d` | Toggle the review/checks inspector (a right rail on wide terminals, a detail page on narrow ones) |
+| `d` | Toggle the review/checks inspector (a right rail at 132+ columns, a detail page below that) |
 | `?` | Toggle full key help |
 | `q` | Quit |
 
