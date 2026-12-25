@@ -634,3 +634,12 @@ func TestCompactAge(t *testing.T) {
 		})
 	}
 }
+
+func TestRenderDetailPageFitsNarrowWidths(t *testing.T) {
+	for width := 12; width < inspectorMinContentWidth+2; width++ {
+		model := renderTestModel()
+		model.details = detailsShown
+		model.resize(width, 24)
+		assertFitsTerminal(t, model, fmt.Sprintf("detail page width %d", width))
+	}
+}
