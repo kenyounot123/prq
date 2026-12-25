@@ -11,9 +11,9 @@ away from the PR title. With the detail pane gone, a wide screen also felt
 empty. The chosen refinement is **W2 · The instrument card** from the
 [wide-screen prototypes](https://app.paper.design/file/01MAN91X8S1X4VHBFA25CN2X49/Pa1).
 
-Three changes: put `why` in a fixed column immediately after the PR label, cap
-the workspace and centre it, and show the highlighted PR's review, checks and
-failing-check names in a compact card beside the list.
+Three changes: put `why` in a fixed column immediately after the PR label, fill
+the terminal width between one-column page margins, and show the highlighted
+PR's review, checks and failing-check names in a compact card beside the list.
 
 ## The why column
 
@@ -35,20 +35,20 @@ violet bar.
 
 ## Wide and narrow layout
 
-The workspace content is capped at 155 columns. Above that, the whole block is
-centred, with the unused terminal width left as margin rather than a gap
-between columns.
+The workspace uses the terminal width minus a one-column page margin on each
+side. Extra width goes to the flexible list rather than opening gaps between
+the label and its reason.
 
 At content widths of 130 columns or more, the list gets the remaining width and
-a 37-column inspector card sits beside it, separated by two columns. The list
-is therefore 116 columns at the cap. Below 130 columns the inspector is hidden
-and the list uses the full content width. Pressing `d` toggles the inspector:
-on a wide screen it hides/shows the rail, and on a narrow screen it swaps the
-list for an on-demand detail page drawn from the same card content. The mode is
-`detailsAuto` by default (rail on wide, detail page available on narrow) with
-explicit shown/hidden overrides after the first `d` press.
+a 37-column inspector card sits beside it, separated by two columns. Below 130
+columns the inspector is hidden and the list uses the full content width.
+Pressing `d` toggles the inspector: on a wide screen it hides/shows the rail,
+and on a narrow screen it swaps the list for an on-demand detail page drawn
+from the same card content. The mode is `detailsAuto` by default (rail on wide,
+detail page available on narrow) with explicit shown/hidden overrides after the
+first `d` press.
 
-The existing header and footer responsive trimming still applies to the capped
+The existing header and footer responsive trimming applies to the full content
 width. The compact footer adds `d details`; the expanded help does too.
 
 ## The inspector card
@@ -74,8 +74,8 @@ Descriptions remain one keypress away in GitHub via `o`.
 
 The value text is larger where the terminal allows it; all other typography
 stays 14px-equivalent JetBrains Mono with the existing palette. On a 300-column
-terminal the 155-column workspace is centred with 72 columns of margin each
-side.
+terminal the workspace fills 298 columns: one column of margin on each side, a
+259-column list, a two-column gap and the 37-column inspector.
 
 ## Data and interaction
 
@@ -85,10 +85,10 @@ existing selection and copy behavior is unchanged.
 
 ## Verification
 
-- Wide and narrow golden views updated (157 and 80 columns).
-- Tests cover the capped width and centring, the anchored why order, the
-  inspector's review/check/failing content, and `d` toggling the rail or narrow
-  detail page.
+- Wide, full-width and narrow golden views cover 157, 300 and 80 columns.
+- Tests cover full-width expansion and page margins, the anchored why order,
+  the inspector's review/check/failing content, and `d` toggling the rail or
+  narrow detail page.
 - The terminal-size sweep still renders exact-width, exact-height frames at
   every tested size.
 - `gofmt`, `go vet`, `go test -race ./...`, `go build ./cmd/prq`.

@@ -16,10 +16,11 @@ and footer show the selection.
 
 On wide terminals a compact inspector card beside the list follows the
 highlighted pull request. It shows its review state, check state, and the names
-of failing checks. The workspace is capped at about 155 columns and centred in
-wider terminals, so the `why` column stays next to the title instead of drifting
-to the edge. Descriptions still live in GitHub: press `o` to open the
-highlighted pull request.
+of failing checks. The dashboard fills the terminal width between one-column
+page margins: the list takes the remaining space beside the fixed 37-column
+inspector, and the `why` column stays anchored next to the PR label instead of
+drifting to the far right. Descriptions still live in GitHub: press `o` to open
+the highlighted pull request.
 
 The dashboard displays cached results immediately, refreshes from GitHub in the
 background, and keeps usable cached data visible if a refresh fails.

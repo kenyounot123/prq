@@ -14,7 +14,6 @@ const (
 	summaryRows              = 1
 	spacerRows               = 1
 	headerRows               = summaryRows + spacerRows
-	maxWorkspaceWidth        = 155
 	inspectorWidth           = 37
 	inspectorGap             = 2
 	inspectorMinContentWidth = 130
@@ -118,7 +117,7 @@ func (m *Model) resize(width, height int) {
 }
 
 func (m Model) contentWidth() int {
-	return min(max(0, m.width-2*pageMargin), maxWorkspaceWidth)
+	return max(0, m.width-2*pageMargin)
 }
 
 func (m Model) chromeRows() int {
