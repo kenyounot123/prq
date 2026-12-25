@@ -60,6 +60,7 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 		wide       bool
 	}{
 		{name: "wide", width: 157, goldenFile: "wide.golden", wide: true},
+		{name: "wide 220", width: 220, goldenFile: "wide-220.golden", wide: true},
 		{name: "wide full", width: 300, goldenFile: "wide-full.golden", wide: true},
 		{name: "narrow", width: 80, goldenFile: "narrow.golden"},
 	}
