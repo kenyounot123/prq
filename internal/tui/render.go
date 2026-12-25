@@ -10,14 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/kenyounot123/prq/internal/app"
 )
-
-const (
-	columnGap  = "  "
-	columnRule = "│"
-)
-
-var columnSeparatorWidth = ansi.StringWidth(columnGap + columnRule + columnGap)
 
 func fg(c color.Color) lipgloss.Style {
 	return lipgloss.NewStyle().Foreground(c)
@@ -36,26 +30,8 @@ func (m Model) View() tea.View {
 
 func (m Model) render() string {
 	width := m.contentWidth()
-	layout := layoutBody(width, m.bodyHeight())
-	list := m.renderListPane(layout.listWidth, layout.listHeight)
-	detail := m.renderDetailPane(layout.detailWidth, layout.detailHeight)
-
 	lines := []string{m.renderHeader(width), strings.Repeat(" ", width)}
-	if layout.wide {
-		separator := columnGap + fg(ruleColor).Render(columnRule) + columnGap
-		for index := range list {
-			lines = append(lines, list[index]+separator+detail[index])
-		}
-	} else {
-		lines = append(lines, list...)
-		if layout.listHeight+layout.detailHeight < m.bodyHeight() {
-			lines = append(lines, fg(ruleColor).Render(strings.Repeat("─", width)))
-		}
-		lines = append(lines, detail...)
-	}
-	if len(m.checked) > 0 {
-		lines = append(lines, m.renderTray(width))
-	}
+	lines = append(lines, m.renderListPane(width, m.bodyHeight())...)
 	lines = append(lines, m.footerLines()...)
 	if m.height > 0 && len(lines) > m.height {
 		lines = lines[len(lines)-m.height:]
@@ -70,17 +46,41 @@ func (m Model) render() string {
 
 func (m Model) renderHeader(width int) string {
 	counts := m.groupIndexes()
-	left := bold(accentColor).Render("prq")
-	for _, group := range summaryOrder {
-		presentation := presentationOf(group)
-		left += "  " + fg(presentation.color).Render(
-			fmt.Sprintf("%s %d %s", presentation.glyph, len(counts[group]), presentation.shortLabel),
-		)
-	}
 
 	right := fg(mutedColor).Render(m.syncText())
 	if len(m.checked) > 0 {
-		right = bold(accentColor).Render(fmt.Sprintf("%d selected", len(m.checked))) + "  " + right
+		right = bold(accentColor).Render(fmt.Sprintf("%d picked", len(m.checked))) + "  " + right
+	}
+	rightWidth := ansi.StringWidth(right)
+	budget := max(0, width-rightWidth-2)
+
+	var groups []app.StatusGroup
+	for _, group := range app.StatusGroups() {
+		if len(counts[group]) > 0 {
+			groups = append(groups, group)
+		}
+	}
+	build := func(includeOpen bool, groups []app.StatusGroup) string {
+		left := bold(accentColor).Render("prq")
+		if includeOpen {
+			left += "  " + fg(secondaryColor).Render(fmt.Sprintf("%d open", len(m.pullRequests)))
+		}
+		for _, group := range groups {
+			presentation := presentationOf(group)
+			left += "  " + fg(presentation.color).Render(
+				fmt.Sprintf("%s %d %s", presentation.glyph, len(counts[group]), presentation.shortLabel),
+			)
+		}
+		return left
+	}
+
+	left := build(true, groups)
+	if ansi.StringWidth(left) > budget {
+		left = build(false, groups)
+	}
+	for ansi.StringWidth(left) > budget && len(groups) > 0 {
+		groups = groups[:len(groups)-1]
+		left = build(false, groups)
 	}
 	return justify(left, right, width)
 }
@@ -119,42 +119,6 @@ func justify(left, right string, width int) string {
 	return left + strings.Repeat(" ", gap) + right
 }
 
-func (m Model) renderTray(width int) string {
-	background := lipgloss.NewStyle().Background(accentColor)
-	strong := background.Bold(true).Foreground(onAccentColor)
-	dim := background.Foreground(trayDimColor)
-
-	inner := max(0, width-2)
-	count := strong.Render(fmt.Sprintf("%d selected", len(m.checked)))
-	hints := strong.Render("c") + dim.Render(" copy  ") + strong.Render("esc") + dim.Render(" clear")
-
-	var labels []string
-	for _, pullRequest := range m.groupedPullRequests() {
-		if m.checked[pullRequest.ID] {
-			labels = append(labels, pullRequestLabel(pullRequest))
-		}
-	}
-	room := inner - ansi.StringWidth(count) - ansi.StringWidth(hints) - 4
-	list := ""
-	if room > 0 {
-		list = dim.Render(ansi.Truncate(strings.Join(labels, " "), room, "…"))
-	}
-
-	content := count
-	if list != "" {
-		content += dim.Render("  ") + list
-	}
-	if gap := inner - ansi.StringWidth(content) - ansi.StringWidth(hints); gap >= 1 {
-		content += background.Render(strings.Repeat(" ", gap)) + hints
-	}
-	line := background.Render(" ") + content + background.Render(" ")
-	line = ansi.Truncate(line, width, "")
-	if pad := width - ansi.StringWidth(line); pad > 0 {
-		line += background.Render(strings.Repeat(" ", pad))
-	}
-	return line
-}
-
 type binding struct {
 	key  string
 	desc string
@@ -170,7 +134,7 @@ func (b binding) render() string {
 
 func (m Model) copyBinding() binding {
 	if len(m.checked) > 0 {
-		return binding{"c", fmt.Sprintf("copy %d", len(m.checked))}
+		return binding{"c", fmt.Sprintf("copy %d URLs", len(m.checked))}
 	}
 	return binding{"c", "copy url"}
 }
@@ -186,27 +150,37 @@ func (m Model) footerLines() []string {
 	if !m.showHelp {
 		bindings := []binding{
 			{"↑↓", "move"},
-			{"tab", "next group"},
 			{"space", "select"},
 			m.copyBinding(),
-			{"o", "open"},
+		}
+		if len(m.checked) > 0 {
+			bindings = append(bindings, binding{"esc", "clear"})
+		}
+		bindings = append(bindings,
+			binding{"o", "open"},
+			binding{"r", "refresh"},
+			binding{"?", "help"},
+		)
+
+		right := statusText
+		if right == "" && len(m.checked) > 0 && width >= 100 {
+			right = fg(mutedColor).Render("selection survives refresh")
 		}
 		room := width
-		if statusText != "" {
-			room = max(0, width-ansi.StringWidth(statusText)-2)
+		if right != "" {
+			room = max(0, width-ansi.StringWidth(right)-2)
 		}
-		return []string{justifyStatus(renderBindings(fitBindings(bindings, binding{"?", "more"}, room)), statusText, width)}
+		left := renderBindings(fitLastBinding(bindings, room))
+		return []string{justifyStatus(left, right, width)}
 	}
 
 	lines := wrapBindings([]binding{
 		{"↑↓", "move"},
-		{"tab", "next group"},
-		{"enter", "expand"},
 		{"space", "select"},
 		{"a", "select all"},
 		{"esc", "clear"},
 		m.copyBinding(),
-		{"C", "copy all as Slack"},
+		{"C", "copy all URLs"},
 		{"o", "open"},
 		{"r", "refresh"},
 		{"?", "less"},
@@ -219,6 +193,23 @@ func (m Model) footerLines() []string {
 		lines = append(lines, justifyStatus("", statusText, width))
 	}
 	return lines
+}
+
+// fitLastBinding keeps the help key visible while dropping less important
+// bindings from the right when the footer is narrow.
+func fitLastBinding(bindings []binding, width int) []binding {
+	total := func(list []binding) int {
+		sum := 2 * max(0, len(list)-1)
+		for _, b := range list {
+			sum += b.width()
+		}
+		return sum
+	}
+	fitted := slices.Clone(bindings)
+	for len(fitted) > 1 && total(fitted) > width {
+		fitted = append(fitted[:len(fitted)-2], fitted[len(fitted)-1])
+	}
+	return fitted
 }
 
 func justifyStatus(left, status string, width int) string {
@@ -238,21 +229,6 @@ func justifyStatus(left, status string, width int) string {
 	}
 	gap := width - ansi.StringWidth(left) - statusWidth
 	return left + strings.Repeat(" ", gap) + status
-}
-
-func fitBindings(bindings []binding, pinned binding, width int) []binding {
-	total := func(list []binding) int {
-		sum := 2 * max(0, len(list)-1)
-		for _, b := range list {
-			sum += b.width()
-		}
-		return sum
-	}
-	fitted := slices.Clone(bindings)
-	for len(fitted) > 0 && total(append(fitted, pinned)) > width {
-		fitted = fitted[:len(fitted)-1]
-	}
-	return append(fitted, pinned)
 }
 
 func renderBindings(bindings []binding) string {
@@ -324,6 +300,13 @@ func (m Model) now() time.Time {
 func padTo(value string, width int) string {
 	if gap := width - ansi.StringWidth(value); gap > 0 {
 		return value + strings.Repeat(" ", gap)
+	}
+	return value
+}
+
+func padLeftTo(value string, width int) string {
+	if gap := width - ansi.StringWidth(value); gap > 0 {
+		return strings.Repeat(" ", gap) + value
 	}
 	return value
 }

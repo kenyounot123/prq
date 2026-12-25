@@ -7,19 +7,23 @@ authored across a selected set of GitHub repositories.
 
 PRQ restores pull request context without making you keep a browser dashboard
 open. It shows open pull requests authored by the current GitHub user, grouped
-by what you can do about them: blocked by failing checks or requested changes,
-ready to merge, waiting on review, and drafts (collapsed by default). Each pull
-request takes one row. Checkboxes let you select a subset to copy, and a purple
-tray shows the selection while anything is checked. A full-height detail pane
-shows the highlighted pull request's review, checks, branch, age, and
-description.
+by what you can do about them: ready to merge, blocked, waiting on review, and
+drafts. Ready comes first. Each pull request takes one row. A ready row says why
+it can merge: `✓ approved` or `no review needed`. A blocked row says what is in
+the way, including the name of the failing check when GitHub reports one.
+Checkboxes let you select a subset to copy, and the header and footer show the
+selection.
 
 The dashboard displays cached results immediately, refreshes from GitHub in the
-background, and keeps usable cached data visible if a refresh fails.
+background, and keeps usable cached data visible if a refresh fails. Review
+detail and descriptions stay in GitHub: press `o` to open the highlighted pull
+request.
 
 ![PRQ in a wide terminal](docs/assets/prq-wide.svg)
 
-At terminal widths below 100 columns, the list moves above the detail pane:
+At narrower terminal widths the list stays full-width. The header drops the open
+count and then lower-priority group counts, and the footer drops hints before it
+truncates:
 
 ![PRQ in a narrow terminal](docs/assets/prq-narrow.svg)
 
@@ -125,33 +129,32 @@ prq export --org other-org --account other-login   # with another gh account's t
 `--account` uses the token of a `gh` account you are already logged in to, for
 that one command only. It never runs `gh auth switch`, so the active account in
 your other terminals stays the same. Each pull request includes its repository,
-number, title, body, URL, branch, draft state, review state, check state, and
-timestamps.
+number, title, body, URL, branch, draft state, review state, check state, the
+names of any failing checks, how many checks ran, and timestamps.
 
 ## Keyboard controls
 
 | Key | Action |
 | --- | --- |
 | `↑` / `↓` | Move the highlighted pull request |
-| `Tab` | Jump to the first pull request of the next group, wrapping around |
-| `Enter` | Collapse the highlighted pull request's group, or expand a collapsed group from its header |
 | `Space` | Check or uncheck the highlighted pull request |
-| `a` | Check all pull requests, including those in collapsed groups |
+| `a` | Check all pull requests |
 | `Esc` | Clear all checkboxes |
 | `o` | Open the highlighted pull request in the default browser |
 | `c` | Copy checked pull request URLs; when none are checked, copy the highlighted URL |
-| `C` | Copy all pull request URLs, including those in collapsed groups |
+| `C` | Copy all pull request URLs |
 | `r` | Refresh from GitHub |
 | `?` | Toggle full key help |
 | `q` | Quit |
 
-Moving the highlight updates the detail pane without changing any checkboxes.
-Checkboxes stay checked after copying and refreshing; PRs that disappear from
-the refreshed list are removed from the selection. Selections last for the
-current session. The footer shows whether `c` will copy a URL or selected PRs.
+Moving the highlight does not change any checkboxes. Checkboxes stay checked
+after copying and refreshing; PRs that disappear from the refreshed list are
+removed from the selection. Selections last for the current session. The header
+shows `N picked`, and the footer shows whether `c` will copy a URL or selected
+URLs.
 
-Selected and bulk copy follow the grouped dashboard order (blocked, ready to
-merge, waiting on review, then drafts) and produce one URL per line:
+Selected and bulk copy follow the grouped dashboard order (ready to merge,
+blocked, waiting on review, then drafts) and produce one URL per line:
 
 ```text
 https://github.com/acme/api/pull/184

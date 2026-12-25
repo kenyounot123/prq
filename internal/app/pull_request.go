@@ -46,6 +46,10 @@ type PullRequest struct {
 	UpdatedAt  time.Time   `json:"updated_at"`
 	Review     ReviewState `json:"review"`
 	Checks     CheckState  `json:"checks"`
+	// FailingChecks names the checks that currently block a pull request.
+	// ChecksTotal is the number of check results behind the aggregate state.
+	FailingChecks []string `json:"failing_checks,omitempty"`
+	ChecksTotal   int      `json:"checks_total,omitempty"`
 }
 
 type Snapshot struct {

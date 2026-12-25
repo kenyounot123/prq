@@ -13,7 +13,21 @@
           "updatedAt": "2026-07-10T12:30:00Z",
           "reviewDecision": "APPROVED",
           "statusCheckRollup": {
-            "state": "SUCCESS"
+            "state": "SUCCESS",
+            "contexts": {
+              "nodes": [
+                {
+                  "__typename": "CheckRun",
+                  "name": "test",
+                  "conclusion": "SUCCESS"
+                },
+                {
+                  "__typename": "StatusContext",
+                  "context": "ci/build",
+                  "state": "SUCCESS"
+                }
+              ]
+            }
           },
           "repository": {
             "nameWithOwner": "Acme/API"

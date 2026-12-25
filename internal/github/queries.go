@@ -36,7 +36,16 @@ const openPullRequestsQuery = `query OpenPullRequests($search: String!, $cursor:
         createdAt
         updatedAt
         reviewDecision
-        statusCheckRollup { state }
+        statusCheckRollup {
+          state
+          contexts(first: 100) {
+            nodes {
+              __typename
+              ... on CheckRun { name conclusion }
+              ... on StatusContext { context state }
+            }
+          }
+        }
         repository { nameWithOwner }
       }
     }

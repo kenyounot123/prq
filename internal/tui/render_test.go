@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -56,10 +57,9 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 		name       string
 		width      int
 		goldenFile string
-		stacked    bool
 	}{
 		{name: "wide", width: 120, goldenFile: "wide.golden"},
-		{name: "narrow", width: 80, goldenFile: "narrow.golden", stacked: true},
+		{name: "narrow", width: 80, goldenFile: "narrow.golden"},
 	}
 
 	for _, tt := range tests {
@@ -81,28 +81,33 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 
 			stripped := ansi.Strip(view.Content)
 			for _, required := range []string{
-				"● 1 ready", "○ 2 review", "✗ 2 blocked", "◇ 1 draft",
-				"2 selected", "synced 8m ago",
-				"✗ BLOCKED", "● READY TO MERGE", "○ WAITING ON REVIEW", "▸ ◇ DRAFT",
+				"● 1 ready", "✗ 2 blocked", "○ 2 waiting", "◇ 1 draft",
+				"2 picked", "synced 8m ago",
+				"● READY TO MERGE", "✗ BLOCKED", "○ WAITING ON REVIEW", "◇ DRAFT",
+				"WHY IT'S READY", "WHY IT'S BLOCKED", "WHAT IT NEEDS",
 				"api#201", "web#77", "Cache session lookups",
-				"acme/api #190", "DESCRIPTION", "Adds a short lived cache.",
-				"↑↓ move", "tab next group", "space select", "c copy 2", "? more",
+				"✓ approved", "✗ lint / PR Title failing", "· 1 of 22 checks",
+				"↑↓ move", "space select", "c copy 2 URLs", "esc clear", "? help",
 			} {
 				if !strings.Contains(stripped, required) {
 					t.Errorf("render missing %q", required)
 				}
 			}
-			if strings.Contains(stripped, "Add invoice filters") {
-				t.Error("collapsed draft group lists its pull requests")
+			if tt.width == 120 && !strings.Contains(stripped, "6 open") {
+				t.Error("wide header lost the open pull request count")
+			}
+			for _, forbidden := range []string{"DESCRIPTION", "acme/api #190", "▸"} {
+				if strings.Contains(stripped, forbidden) {
+					t.Errorf("render still contains old detail-pane content %q", forbidden)
+				}
 			}
 
-			listLine := lineContaining(stripped, "BLOCKED")
-			detailLine := lineContaining(stripped, "acme/api #190")
-			if tt.stacked && detailLine <= listLine {
-				t.Fatalf("narrow detail line %d is not below list line %d", detailLine, listLine)
-			}
-			if !tt.stacked && detailLine != listLine {
-				t.Fatalf("wide detail line %d is not beside list line %d", detailLine, listLine)
+			readyAt := strings.Index(stripped, "READY TO MERGE")
+			blockedAt := strings.Index(stripped, "BLOCKED")
+			waitingAt := strings.Index(stripped, "WAITING ON REVIEW")
+			draftAt := strings.Index(stripped, "DRAFT")
+			if !(readyAt >= 0 && readyAt < blockedAt && blockedAt < waitingAt && waitingAt < draftAt) {
+				t.Errorf("group order is not ready, blocked, waiting, draft (positions %d, %d, %d, %d)", readyAt, blockedAt, waitingAt, draftAt)
 			}
 			assertGolden(t, tt.goldenFile, view.Content)
 		})
@@ -140,32 +145,68 @@ func TestRenderBeforeFirstWindowSizeDoesNotPanic(t *testing.T) {
 	_ = renderTestModel().View()
 }
 
-func TestRenderListRowShowsLabelTitleAndReasonColumn(t *testing.T) {
+func TestRenderListRowShowsReasonColumnAndAge(t *testing.T) {
 	model := renderTestModel()
-	model.resize(120, 32)
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 32})
 	rendered := ansi.Strip(model.View().Content)
 
-	rows := map[string]string{
-		"api#201": "checks",
-		"web#77":  "changes",
-		"api#190": "◌ ci",
-		"api#184": "10d",
-		"web#85":  "1d",
-	}
-	for label, want := range rows {
-		line := rendered[strings.Index(rendered, label):]
-		line = line[:strings.Index(line, "\n")]
-		listPart, _, _ := strings.Cut(line, "│")
-		if !strings.HasSuffix(strings.TrimRight(listPart, " "), want) {
-			t.Errorf("row %q = %q, want right column %q", label, listPart, want)
+	for _, want := range []string{
+		"✓ approved", "◌ checks pending", "review required",
+		"✗ lint / PR Title failing", "· 1 of 22 checks", "✗ changes requested",
+	} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("render missing %q", want)
 		}
+	}
+
+	readyLine := renderedLines(t, model)[lineContaining(rendered, "api#184")]
+	if !strings.Contains(readyLine, "✓ approved") || !strings.Contains(readyLine, "10d") {
+		t.Errorf("ready row = %q, want its reason and age", readyLine)
 	}
 	if strings.Contains(rendered, "acme/api#201") {
 		t.Error("list label includes the owner")
 	}
-	listPart, _, _ := strings.Cut(rendered[strings.Index(rendered, "api#201"):], "│")
-	if !strings.Contains(listPart, "Rotate signing keys") || !strings.Contains(listPart, "…") {
-		t.Errorf("long title row = %q, want a truncated title ending in an ellipsis", listPart)
+}
+
+func TestRenderReadyReasonDistinguishesApprovalFromNoReviewNeeded(t *testing.T) {
+	approved := readyPullRequest("PR_approved", 1)
+	noReview := testPullRequest("PR_no_review", "acme/api", 2)
+	noReview.Review, noReview.Checks = app.ReviewNone, app.ChecksPassing
+	model := groupedTestModel(noReview, approved)
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 20})
+
+	rendered := ansi.Strip(model.View().Content)
+	if !strings.Contains(rendered, "no review needed") || !strings.Contains(rendered, "✓ approved") {
+		t.Fatalf("ready rows do not distinguish the two reasons:\n%s", rendered)
+	}
+	noReviewLine := renderedLines(t, model)[lineContaining(rendered, "api#2")]
+	if !strings.Contains(noReviewLine, "no review needed") {
+		t.Errorf("no-review row = %q", noReviewLine)
+	}
+}
+
+func TestRenderBlockedRowsNameTheFailingCheckAndCount(t *testing.T) {
+	model := renderTestModel()
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 32})
+	lines := renderedLines(t, model)
+
+	row := lineContaining(strings.Join(lines, "\n"), "api#201")
+	detail := lines[row+1]
+	if !strings.Contains(detail, "✗ lint / PR Title failing") || !strings.Contains(detail, "· 1 of 22 checks") {
+		t.Fatalf("blocked detail = %q, want the failing check name and count", detail)
+	}
+	webRow := lineContaining(strings.Join(lines, "\n"), "web#77")
+	if !strings.Contains(lines[webRow+1], "✗ changes requested") {
+		t.Fatalf("changes-requested detail = %q", lines[webRow+1])
+	}
+
+	noNames := blockedPullRequest("PR_no_names", 3)
+	noNames.FailingChecks = nil
+	noNames.ChecksTotal = 0
+	model = groupedTestModel(noNames)
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 16})
+	if rendered := ansi.Strip(model.View().Content); !strings.Contains(rendered, "✗ checks failing") {
+		t.Fatalf("blocked row without check names lost its fallback:\n%s", rendered)
 	}
 }
 
@@ -205,8 +246,8 @@ func TestRenderSyncStates(t *testing.T) {
 
 func TestRenderRefreshAndHelpStates(t *testing.T) {
 	helpBindings := []string{
-		"↑↓ move", "tab next group", "enter expand", "space select", "a select all",
-		"esc clear", "c copy url", "C copy all as Slack", "o open", "r refresh", "q quit",
+		"↑↓ move", "space select", "a select all", "esc clear", "c copy url",
+		"C copy all URLs", "o open", "r refresh", "? less", "q quit",
 	}
 	tests := []struct {
 		name       string
@@ -307,124 +348,34 @@ func TestRenderRefreshAndHelpStates(t *testing.T) {
 	}
 }
 
-func TestRenderSelectionTrayShowsCountPullRequestsAndHints(t *testing.T) {
-	model := renderTestModel()
-	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 32})
-	if strings.Contains(ansi.Strip(model.View().Content), "esc clear") {
-		t.Fatal("tray is visible with nothing selected")
-	}
-
-	model.checked["PR_api_184"] = true
-	model.checked["PR_api_201"] = true
-	lines := renderedLines(t, model)
-	tray := lines[len(lines)-2]
-	want := "2 selected  api#201 api#184"
-	if !strings.Contains(tray, want) {
-		t.Fatalf("tray = %q, want checked pull requests in group order after %q", tray, want)
-	}
-	if !strings.HasSuffix(strings.TrimRight(tray, " "), "c copy  esc clear") {
-		t.Fatalf("tray = %q, want hints right-aligned", tray)
-	}
-	assertFitsTerminal(t, model, "tray")
-}
-
-func TestRenderSelectionTrayTruncatesPullRequestsAtNarrowWidth(t *testing.T) {
-	var pullRequests []app.PullRequest
-	for number := 100; number < 120; number++ {
-		pullRequests = append(pullRequests, testPullRequest(fmt.Sprintf("PR_%d", number), "acme/api", number))
-	}
-	model := groupedTestModel(pullRequests...)
-	model.selectAll()
-	for _, width := range []int{40, 60, 80} {
-		model = updateModel(t, model, tea.WindowSizeMsg{Width: width, Height: 24})
-		lines := renderedLines(t, model)
-		tray := lines[len(lines)-2]
-		if !strings.Contains(tray, "20 selected") || !strings.Contains(tray, "…") {
-			t.Errorf("width %d: tray = %q, want the count and a truncated pull request list", width, tray)
-		}
-		if !strings.Contains(tray, "esc clear") {
-			t.Errorf("width %d: tray = %q lost its hints", width, tray)
-		}
-		assertFitsTerminal(t, model, fmt.Sprintf("tray width %d", width))
-	}
-}
-
-func TestRenderTrayShrinksBodyByOneRow(t *testing.T) {
+func TestRenderSelectionShowsInHeaderAndFooterWithoutStealingARow(t *testing.T) {
 	model := updateModel(t, renderTestModel(), tea.WindowSizeMsg{Width: 120, Height: 32})
+	header := renderedLines(t, model)[0]
+	if strings.Contains(header, "picked") {
+		t.Fatal("header claims a selection when nothing is checked")
+	}
 	without := model.bodyHeight()
 	model.checked["PR_api_184"] = true
-	if with := model.bodyHeight(); with != without-1 {
-		t.Fatalf("body height with tray = %d, want %d", with, without-1)
+	model.checked["PR_api_201"] = true
+	if with := model.bodyHeight(); with != without {
+		t.Fatalf("body height with selection = %d, want %d", with, without)
 	}
-}
 
-func TestRenderDetailPaneShowsReviewChecksBranchAgeAndWrappedDescription(t *testing.T) {
-	model := renderTestModel()
-	model = selectPullRequest(t, model, "PR_api_184")
-	lines := model.renderDetailPane(40, 24)
-	stripped := ansi.Strip(strings.Join(lines, "\n"))
-
-	for _, want := range []string{
-		"acme/api #184",
-		"Fix session refresh",
-		"review    ✓ approved",
-		"checks    ✓ passing",
-		"branch    ken/session-refresh",
-		"age       opened 10d · updated 1d",
-		strings.Repeat("─", 40),
-		"DESCRIPTION",
-		"Refreshes expired sessions without",
-		"forcing a new login, dropping cookies,",
-		"## Notes",
-		"Preserves Markdown source.",
-	} {
-		if !strings.Contains(stripped, want) {
-			t.Errorf("detail missing %q:\n%s", want, stripped)
+	lines := renderedLines(t, model)
+	if !strings.Contains(lines[0], "2 picked") {
+		t.Fatalf("header = %q, want the picked count", lines[0])
+	}
+	footer := lines[len(lines)-1]
+	for _, want := range []string{"c copy 2 URLs", "esc clear", "selection survives refresh"} {
+		if !strings.Contains(footer, want) {
+			t.Fatalf("footer = %q, want %q", footer, want)
 		}
 	}
-	for _, line := range lines {
-		if ansi.StringWidth(line) != 40 {
-			t.Errorf("detail line width = %d: %q", ansi.StringWidth(line), ansi.Strip(line))
-		}
+	rendered := strings.Join(lines, "\n")
+	if strings.Contains(rendered, "api#201 api#184") {
+		t.Fatal("selection tray is still rendered")
 	}
-}
-
-func TestRenderDetailPaneWrapsLongTitlesAndStatesWithoutBranchOrBody(t *testing.T) {
-	model := renderTestModel()
-	model = selectPullRequest(t, model, "PR_web_85")
-	stripped := ansi.Strip(strings.Join(model.renderDetailPane(30, 20), "\n"))
-	if strings.Contains(stripped, "branch") {
-		t.Errorf("detail shows a branch row for an empty branch:\n%s", stripped)
-	}
-	if !strings.Contains(stripped, "No description") {
-		t.Errorf("detail missing empty description text:\n%s", stripped)
-	}
-
-	model = selectPullRequest(t, model, "PR_api_201")
-	stripped = normalizeRender(strings.Join(model.renderDetailPane(30, 20), "\n"))
-	if !strings.Contains(stripped, "Rotate signing keys without\n") || !strings.Contains(stripped, "✗ failing") {
-		t.Errorf("detail did not wrap the title or show failing checks:\n%s", stripped)
-	}
-}
-
-func TestRenderDetailPaneClipsDescriptionToHeight(t *testing.T) {
-	model := renderTestModel()
-	model = selectPullRequest(t, model, "PR_api_201")
-	lines := model.renderDetailPane(40, 14)
-	if len(lines) != 14 {
-		t.Fatalf("detail rows = %d, want 14", len(lines))
-	}
-	if strings.Contains(ansi.Strip(strings.Join(lines, "\n")), "new keys are published first") {
-		t.Fatal("description is not clipped to the pane height")
-	}
-}
-
-func TestRenderDetailPaneFillsTheBodyHeight(t *testing.T) {
-	model := updateModel(t, renderTestModel(), tea.WindowSizeMsg{Width: 120, Height: 60})
-	layout := layoutBody(model.contentWidth(), model.bodyHeight())
-	if layout.detailHeight != layout.listHeight || layout.detailHeight < 50 {
-		t.Fatalf("detail height = %d, list height = %d, want both to fill the body", layout.detailHeight, layout.listHeight)
-	}
+	assertFitsTerminal(t, model, "selection")
 }
 
 func TestRenderListScrollsToKeepCursorVisible(t *testing.T) {
@@ -459,26 +410,29 @@ func TestRenderListScrollsToKeepCursorVisible(t *testing.T) {
 func TestRenderCursorRowHasPurpleBackground(t *testing.T) {
 	model := updateModel(t, renderTestModel(), tea.WindowSizeMsg{Width: 120, Height: 32})
 	raw := model.View().Content
-	if !strings.Contains(raw, "48;2;164;139;255") {
-		t.Fatal("cursor row has no #A48BFF background")
+	if !strings.Contains(raw, "48;2;169;146;255") {
+		t.Fatal("cursor row has no #A992FF background")
 	}
 }
 
 func TestRenderSanitizesUntrustedPullRequestTextWithoutMutatingDomainData(t *testing.T) {
 	pullRequest := app.PullRequest{
-		ID:         "PR_hostile",
-		Repository: "acme/\x1b[31mapi\x1b[0m",
-		Number:     9,
-		Title:      "Fix \x1b]8;;https://evil.example\x1b\\linked\x1b]8;;\x1b\\ title\rback\bspace\u0085c1",
-		Body:       "First \x1b]52;c;c2VjcmV0\x07line\r\nSecond\b line\u0085end",
-		Branch:     "feature/\x1b[2Jbranch",
-		URL:        "https://github.com/acme/api/pull/9\x1b[2J",
-		CreatedAt:  time.Date(2026, 7, 20, 12, 0, 0, 0, time.UTC),
-		UpdatedAt:  time.Date(2026, 7, 29, 12, 0, 0, 0, time.UTC),
-		Review:     app.ReviewState("approved\x1b[2J\rnow"),
-		Checks:     app.CheckState("passing\x1b]52;c;c3RhdHVz\x07\bnow"),
+		ID:            "PR_hostile",
+		Repository:    "acme/\x1b[31mapi\x1b[0m",
+		Number:        9,
+		Title:         "Fix \x1b]8;;https://evil.example\x1b\\linked\x1b]8;;\x1b\\ title\rback\bspace\u0085c1",
+		Body:          "First \x1b]52;c;c2VjcmV0\x07line\r\nSecond\b line\u0085end",
+		Branch:        "feature/\x1b[2Jbranch",
+		URL:           "https://github.com/acme/api/pull/9\x1b[2J",
+		CreatedAt:     time.Date(2026, 7, 20, 12, 0, 0, 0, time.UTC),
+		UpdatedAt:     time.Date(2026, 7, 29, 12, 0, 0, 0, time.UTC),
+		Review:        app.ReviewApproved,
+		Checks:        app.ChecksFailing,
+		FailingChecks: []string{"lint \x1b[2J/ PR Title", "lint \x1b[2J/ PR Title"},
+		ChecksTotal:   2,
 	}
 	original := pullRequest
+	original.FailingChecks = append([]string(nil), pullRequest.FailingChecks...)
 	model := groupedTestModel(pullRequest)
 	model.checked[pullRequest.ID] = true
 	model = updateModel(t, model, tea.WindowSizeMsg{Width: 180, Height: 32})
@@ -487,13 +441,9 @@ func TestRenderSanitizesUntrustedPullRequestTextWithoutMutatingDomainData(t *tes
 	stripped := ansi.Strip(raw)
 	for _, want := range []string{
 		"api#9",
-		"acme/api #9",
 		"Fix linked title�back�space�c1",
-		"approved�now",
-		"passing�now",
-		"feature/branch",
-		"First line",
-		"Second� line�end",
+		"✗ lint / PR Title failing",
+		"· 1 of 2 checks",
 	} {
 		if !strings.Contains(stripped, want) {
 			t.Errorf("sanitized render missing %q:\n%s", want, stripped)
@@ -509,8 +459,8 @@ func TestRenderSanitizesUntrustedPullRequestTextWithoutMutatingDomainData(t *tes
 			t.Errorf("raw render contains untrusted terminal sequence %q", forbidden)
 		}
 	}
-	if got := model.pullRequests[0]; got != original {
-		t.Fatalf("render mutated domain pull request = %#v, want %#v", got, original)
+	if !reflect.DeepEqual(model.pullRequests[0], original) {
+		t.Fatalf("render mutated domain pull request = %#v, want %#v", model.pullRequests[0], original)
 	}
 }
 
@@ -562,7 +512,7 @@ func TestRenderFooterKeepsStatusVisibleAtNarrowWidth(t *testing.T) {
 	model = updateModel(t, model, tea.WindowSizeMsg{Width: 60, Height: 24})
 	lines := renderedLines(t, model)
 	footer := lines[len(lines)-1]
-	if !strings.Contains(footer, "✓ Copied pull request URL.") || !strings.Contains(footer, "? more") {
+	if !strings.Contains(footer, "✓ Copied pull request URL.") || !strings.Contains(footer, "? help") {
 		t.Fatalf("footer = %q, want the status and the help key both kept", footer)
 	}
 }

@@ -426,7 +426,16 @@ func TestCheckedInFakeGitHubSupportsReadOnlyAllowlist(t *testing.T) {
         createdAt
         updatedAt
         reviewDecision
-        statusCheckRollup { state }
+        statusCheckRollup {
+          state
+          contexts(first: 100) {
+            nodes {
+              __typename
+              ... on CheckRun { name conclusion }
+              ... on StatusContext { context state }
+            }
+          }
+        }
         repository { nameWithOwner }
       }
     }
@@ -662,14 +671,14 @@ func TestRuntimeDepsWireConcretePackagesThroughFakeExecutables(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read clipboard capture: %v", err)
 	}
-	if string(clipboardCapture) != "https://github.com/ACME/api/pull/31" {
-		t.Fatalf("clipboard capture = %q, want the first blocked PR, which is first on screen", clipboardCapture)
+	if string(clipboardCapture) != "https://github.com/Acme/API/pull/17" {
+		t.Fatalf("clipboard capture = %q, want the first ready PR, which is first on screen", clipboardCapture)
 	}
 	openCapture, err := os.ReadFile(filepath.Join(captureDirectory, "open.txt"))
 	if err != nil {
 		t.Fatalf("read open capture: %v", err)
 	}
-	if string(openCapture) != "https://github.com/ACME/api/pull/31\n" {
+	if string(openCapture) != "https://github.com/Acme/API/pull/17\n" {
 		t.Fatalf("open capture = %q, want one selected PR URL argument", openCapture)
 	}
 }

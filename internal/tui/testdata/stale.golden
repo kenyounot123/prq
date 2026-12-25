@@ -1,32 +1,32 @@
- prq  ● 1 ready  ○ 2 review  ✗ 2 blocked  ◇ 1 draft                                               stale · synced 8m ago
+ prq  6 open  ● 1 ready  ✗ 2 blocked  ○ 2 waiting  ◇ 1 draft                                      stale · synced 8m ago
 
- ✗ BLOCKED 2                                                          │  acme/api #201
- □ api#201  Rotate signing keys without invalidating live …   checks  │  Rotate signing keys without invalidating live
- □ web#77   Migrate billing webhooks                         changes  │  sessions or the refresh token cache
-                                                                      │
- ● READY TO MERGE 1                                                   │  review    ○ required
- □ api#184  Fix session refresh                                  10d  │  checks    ✗ failing
-                                                                      │  branch    ken/rotate-keys
- ○ WAITING ON REVIEW 2                                                │  age       opened 3h · updated 20m
- □ api#190  Cache session lookups                               ◌ ci  │
- □ web#85   Trim bundle size                                      1d  │  ──────────────────────────────────────────────
-                                                                      │
- ▸ ◇ DRAFT 1                                                          │  DESCRIPTION
-                                                                      │  Rotates keys on a schedule.
-                                                                      │
-                                                                      │  - old keys stay valid for 24h
-                                                                      │  - new keys are published first
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
-                                                                      │
- ↑↓ move  tab next group  space select  c copy url  o open  ? more                  Refresh failed: network unavailable
+ ● READY TO MERGE 1                                                                                      WHY IT'S READY
+ □ api#184  Fix session refresh                                                                        ✓ approved   10d
+
+ ✗ BLOCKED 2                                                                                           WHY IT'S BLOCKED
+ □ api#201  Rotate signing keys without invalidating live sessions or the refresh token cache                        3h
+            ✗ lint / PR Title failing · 1 of 22 checks
+ □ web#77   Migrate billing webhooks                                                                                 2d
+            ✗ changes requested
+
+ ○ WAITING ON REVIEW 2                                                                                    WHAT IT NEEDS
+ □ api#190  Cache session lookups                                                                ◌ checks pending    5h
+ □ web#85   Trim bundle size                                                                      review required    1d
+
+ ◇ DRAFT 1
+ □ web#92   Add invoice filters                                                                                      5d
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ↑↓ move  space select  c copy url  o open  r refresh  ? help                       Refresh failed: network unavailable

@@ -101,11 +101,22 @@ type pullRequestNode struct {
 	UpdatedAt         string `json:"updatedAt"`
 	ReviewDecision    string `json:"reviewDecision"`
 	StatusCheckRollup struct {
-		State string `json:"state"`
+		State    string `json:"state"`
+		Contexts struct {
+			Nodes []statusCheckNode `json:"nodes"`
+		} `json:"contexts"`
 	} `json:"statusCheckRollup"`
 	Repository struct {
 		NameWithOwner string `json:"nameWithOwner"`
 	} `json:"repository"`
+}
+
+type statusCheckNode struct {
+	Typename   string `json:"__typename"`
+	Name       string `json:"name"`
+	Conclusion string `json:"conclusion"`
+	Context    string `json:"context"`
+	State      string `json:"state"`
 }
 
 func normalizePullRequest(node pullRequestNode) (app.PullRequest, error) {
@@ -118,18 +129,55 @@ func normalizePullRequest(node pullRequestNode) (app.PullRequest, error) {
 		return app.PullRequest{}, fmt.Errorf("list open pull requests: parse updated timestamp: %w", err)
 	}
 
+	failingChecks, checksTotal := normalizeCheckContexts(node.StatusCheckRollup.Contexts.Nodes)
 	return app.PullRequest{
-		ID:         node.ID,
-		Repository: node.Repository.NameWithOwner,
-		Number:     node.Number,
-		Title:      node.Title,
-		Body:       node.Body,
-		URL:        node.URL,
-		Draft:      node.IsDraft,
-		Branch:     node.HeadRefName,
-		CreatedAt:  createdAt,
-		UpdatedAt:  updatedAt,
-		Review:     app.ReviewStateFromGitHub(node.ReviewDecision),
-		Checks:     app.CheckStateFromGitHub(node.StatusCheckRollup.State),
+		ID:            node.ID,
+		Repository:    node.Repository.NameWithOwner,
+		Number:        node.Number,
+		Title:         node.Title,
+		Body:          node.Body,
+		URL:           node.URL,
+		Draft:         node.IsDraft,
+		Branch:        node.HeadRefName,
+		CreatedAt:     createdAt,
+		UpdatedAt:     updatedAt,
+		Review:        app.ReviewStateFromGitHub(node.ReviewDecision),
+		Checks:        app.CheckStateFromGitHub(node.StatusCheckRollup.State),
+		FailingChecks: failingChecks,
+		ChecksTotal:   checksTotal,
 	}, nil
+}
+
+func normalizeCheckContexts(nodes []statusCheckNode) ([]string, int) {
+	if len(nodes) == 0 {
+		return nil, 0
+	}
+	seen := make(map[string]struct{})
+	var failing []string
+	for _, node := range nodes {
+		name := node.Name
+		failed := checkRunFailing(node.Conclusion)
+		if node.Typename == "StatusContext" || name == "" {
+			name = node.Context
+			failed = node.State == "FAILURE" || node.State == "ERROR"
+		}
+		if !failed || name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		failing = append(failing, name)
+	}
+	return failing, len(nodes)
+}
+
+func checkRunFailing(conclusion string) bool {
+	switch conclusion {
+	case "FAILURE", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE":
+		return true
+	default:
+		return false
+	}
 }
