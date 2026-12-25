@@ -8,22 +8,28 @@ authored across a selected set of GitHub repositories.
 PRQ restores pull request context without making you keep a browser dashboard
 open. It shows open pull requests authored by the current GitHub user, grouped
 by what you can do about them: ready to merge, blocked, waiting on review, and
-drafts. Ready comes first. Each pull request takes one row. A ready row says why
-it can merge: `✓ approved` or `no review needed`. A blocked row says what is in
-the way, including the name of the failing check when GitHub reports one.
-Checkboxes let you select a subset to copy, and the header and footer show the
-selection.
+drafts. Ready comes first. Each pull request takes one row. A fixed `why` column
+right after the PR label says why it can merge (`✓ approved`, `no review
+needed`), what is waiting (`review required`, `◌ checks pending`), or which
+check is blocking it. Checkboxes let you select a subset to copy, and the header
+and footer show the selection.
+
+On wide terminals a compact inspector card beside the list follows the
+highlighted pull request. It shows its review state, check state, and the names
+of failing checks. The workspace is capped at about 155 columns and centred in
+wider terminals, so the `why` column stays next to the title instead of drifting
+to the edge. Descriptions still live in GitHub: press `o` to open the
+highlighted pull request.
 
 The dashboard displays cached results immediately, refreshes from GitHub in the
-background, and keeps usable cached data visible if a refresh fails. Review
-detail and descriptions stay in GitHub: press `o` to open the highlighted pull
-request.
+background, and keeps usable cached data visible if a refresh fails.
 
 ![PRQ in a wide terminal](docs/assets/prq-wide.svg)
 
-At narrower terminal widths the list stays full-width. The header drops the open
-count and then lower-priority group counts, and the footer drops hints before it
-truncates:
+At narrower terminal widths the inspector is hidden and the list uses the full
+width. Press `d` to open the same inspector as a detail page. The header drops
+the open count and then lower-priority group counts, and the footer drops hints
+before it truncates:
 
 ![PRQ in a narrow terminal](docs/assets/prq-narrow.svg)
 
@@ -144,14 +150,16 @@ names of any failing checks, how many checks ran, and timestamps.
 | `c` | Copy checked pull request URLs; when none are checked, copy the highlighted URL |
 | `C` | Copy all pull request URLs |
 | `r` | Refresh from GitHub |
+| `d` | Toggle the review/checks inspector (a right rail on wide terminals, a detail page on narrow ones) |
 | `?` | Toggle full key help |
 | `q` | Quit |
 
-Moving the highlight does not change any checkboxes. Checkboxes stay checked
-after copying and refreshing; PRs that disappear from the refreshed list are
-removed from the selection. Selections last for the current session. The header
-shows `N picked`, and the footer shows whether `c` will copy a URL or selected
-URLs.
+Moving the highlight does not change any checkboxes or the selection. The
+inspector follows the highlighted pull request and is on by default when the
+terminal is wide enough; `d` toggles it. Checkboxes stay checked after copying
+and refreshing; PRs that disappear from the refreshed list are removed from the
+selection. Selections last for the current session. The header shows `N picked`,
+and the footer shows whether `c` will copy a URL or selected URLs.
 
 Selected and bulk copy follow the grouped dashboard order (ready to merge,
 blocked, waiting on review, then drafts) and produce one URL per line:

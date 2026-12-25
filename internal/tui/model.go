@@ -10,10 +10,14 @@ import (
 )
 
 const (
-	pageMargin  = 1
-	summaryRows = 1
-	spacerRows  = 1
-	headerRows  = summaryRows + spacerRows
+	pageMargin               = 1
+	summaryRows              = 1
+	spacerRows               = 1
+	headerRows               = summaryRows + spacerRows
+	maxWorkspaceWidth        = 155
+	inspectorWidth           = 37
+	inspectorGap             = 2
+	inspectorMinContentWidth = 130
 )
 
 type statusKind int
@@ -28,6 +32,16 @@ type statusLine struct {
 	text string
 	kind statusKind
 }
+
+// detailsMode records the user's explicit override for the inspector. Auto
+// shows the inspector beside the list on wide screens and hides it otherwise.
+type detailsMode uint8
+
+const (
+	detailsAuto detailsMode = iota
+	detailsShown
+	detailsHidden
+)
 
 type Dependencies struct {
 	Refresh func(context.Context, app.Selection) (app.RefreshResult, error)
@@ -64,6 +78,7 @@ type Model struct {
 	height       int
 	showHelp     bool
 	status       statusLine
+	details      detailsMode
 	scrollTop    int
 	generation   uint64
 	deps         Dependencies
@@ -103,7 +118,7 @@ func (m *Model) resize(width, height int) {
 }
 
 func (m Model) contentWidth() int {
-	return max(0, m.width-2*pageMargin)
+	return min(max(0, m.width-2*pageMargin), maxWorkspaceWidth)
 }
 
 func (m Model) chromeRows() int {

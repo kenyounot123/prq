@@ -11,73 +11,63 @@ import (
 )
 
 const (
-	maxLabelWidth   = 12
-	labelGap        = 2
-	whyColumnWidth  = 18
-	ageColumnWidth  = 5
-	columnGapWidth  = 1
-	blockedDetailIn = 2
+	maxLabelWidth  = 18
+	labelGap       = 1
+	whyColumnWidth = 17
+	whyGap         = 1
+	ageColumnWidth = 5
 )
 
-// visualLine is one terminal line in the scrollable list. A blocked pull
-// request occupies two: its row and an indented explanation underneath.
-type visualLine struct {
-	rowIndex   int
-	blockedWhy bool
-	blank      bool
-}
+const blankLine = -1
 
-func (m Model) visualLines(rows []listRow) []visualLine {
-	lines := make([]visualLine, 0, len(rows)+len(rows)/3)
+func (m Model) listLines(rows []listRow) []int {
+	lines := make([]int, 0, len(rows)+len(groupPresentations))
 	for index, row := range rows {
 		if row.isHeader() && index > 0 {
-			lines = append(lines, visualLine{rowIndex: -1, blank: true})
+			lines = append(lines, blankLine)
 		}
-		lines = append(lines, visualLine{rowIndex: index})
-		if row.isHeader() {
-			continue
-		}
-		pullRequest := m.pullRequests[row.pullRequestIndex]
-		if app.StatusGroupOf(pullRequest) == app.StatusBlocked {
-			lines = append(lines, visualLine{rowIndex: index, blockedWhy: true})
-		}
+		lines = append(lines, index)
 	}
 	return lines
 }
 
 func (m Model) listHeight() int {
+	if m.detailPageVisible() {
+		return 0
+	}
 	return m.bodyHeight()
+}
+
+func slicesIndex(values []int, want int) int {
+	for index, value := range values {
+		if value == want {
+			return index
+		}
+	}
+	return -1
 }
 
 func (m Model) scrolledTop() int {
 	rows := m.rows()
-	lines := m.visualLines(rows)
+	lines := m.listLines(rows)
 	height := m.listHeight()
 	if len(rows) == 0 || height <= 0 {
 		return 0
 	}
-	topLine, bottomLine := -1, -1
-	for index, line := range lines {
-		if line.rowIndex == m.selected {
-			if topLine < 0 {
-				topLine = index
-			}
-			bottomLine = index
-		}
-	}
-	if topLine < 0 {
+	bottom := slicesIndex(lines, m.selected)
+	if bottom < 0 {
 		return 0
 	}
-	top := topLine
-	if top > 0 && lines[top-1].rowIndex >= 0 && rows[lines[top-1].rowIndex].isHeader() {
-		top--
+	top := bottom
+	if m.selected > 0 && rows[m.selected-1].isHeader() {
+		top = bottom - 1
 	}
 	offset := m.scrollTop
 	if top < offset {
 		offset = top
 	}
-	if bottomLine >= offset+height {
-		offset = bottomLine - height + 1
+	if bottom >= offset+height {
+		offset = bottom - height + 1
 	}
 	return min(max(offset, 0), max(0, len(lines)-height))
 }
@@ -104,57 +94,34 @@ func (m Model) renderListPane(width, height int) []string {
 func (m Model) renderListRows(width, height int) []string {
 	rows := m.rows()
 	labelWidth := m.labelColumnWidth(rows)
-	visual := m.visualLines(rows)
+	lines := m.listLines(rows)
 	top := m.scrolledTop()
-	end := min(len(visual), top+height)
+	end := min(len(lines), top+height)
 
-	lines := make([]string, 0, height)
-	for _, line := range visual[top:end] {
-		switch {
-		case line.blank:
-			lines = append(lines, "")
-		case line.blockedWhy:
-			row := rows[line.rowIndex]
-			lines = append(lines, m.renderBlockedWhy(m.pullRequests[row.pullRequestIndex], labelWidth, width))
-		case rows[line.rowIndex].isHeader():
-			lines = append(lines, m.renderGroupHeader(rows[line.rowIndex].group, width))
-		default:
-			row := rows[line.rowIndex]
-			lines = append(lines, m.renderPullRequestRow(
-				m.pullRequests[row.pullRequestIndex], line.rowIndex == m.selected, labelWidth, width,
-			))
+	rendered := make([]string, 0, height)
+	for _, lineIndex := range lines[top:end] {
+		if lineIndex == blankLine {
+			rendered = append(rendered, "")
+			continue
 		}
+		row := rows[lineIndex]
+		if row.isHeader() {
+			rendered = append(rendered, m.renderGroupHeader(row.group, width))
+			continue
+		}
+		rendered = append(rendered, m.renderPullRequestRow(
+			m.pullRequests[row.pullRequestIndex], lineIndex == m.selected, labelWidth, width,
+		))
 	}
-	return lines
-}
-
-func groupCaption(group app.StatusGroup) string {
-	switch group {
-	case app.StatusReady:
-		return "WHY IT'S READY"
-	case app.StatusBlocked:
-		return "WHY IT'S BLOCKED"
-	case app.StatusWaiting:
-		return "WHAT IT NEEDS"
-	default:
-		return ""
-	}
+	return rendered
 }
 
 func (m Model) renderGroupHeader(group app.StatusGroup, width int) string {
 	presentation := presentationOf(group)
 	count := len(m.groupIndexes()[group])
-	left := bold(presentation.color).Render(fmt.Sprintf("%s %s", presentation.glyph, presentation.label)) +
+	line := bold(presentation.color).Render(fmt.Sprintf("%s %s", presentation.glyph, presentation.label)) +
 		" " + fg(mutedColor).Render(fmt.Sprint(count))
-	caption := groupCaption(group)
-	if caption == "" {
-		return padTo(ansi.Truncate(left, width, "…"), width)
-	}
-	right := fg(mutedColor).Render(caption)
-	if ansi.StringWidth(left)+2+ansi.StringWidth(right) <= width {
-		return justify(left, right, width)
-	}
-	return padTo(ansi.Truncate(left, width, "…"), width)
+	return padTo(ansi.Truncate(line, width, "…"), width)
 }
 
 func cursorStyle() lipgloss.Style {
@@ -180,14 +147,8 @@ func (m Model) labelColumnWidth(rows []listRow) int {
 	return min(longest, maxLabelWidth)
 }
 
-func (m Model) labelColumn(labelWidth, width int) int {
-	rightWidth := min(whyColumnWidth+columnGapWidth+ageColumnWidth, max(0, width-3))
-	available := max(0, width-2-rightWidth)
-	return min(labelWidth+labelGap, available/2)
-}
-
-// reasonFor explains why a pull request is ready or what it is waiting for.
-// Blocked rows carry their own second line instead of a reason cell.
+// reasonFor is the one-line answer shown in the fixed column right after the
+// PR label. Blocked rows carry the name of the failing check there.
 func (m Model) reasonFor(pullRequest app.PullRequest) (string, color.Color) {
 	switch app.StatusGroupOf(pullRequest) {
 	case app.StatusReady:
@@ -195,6 +156,22 @@ func (m Model) reasonFor(pullRequest app.PullRequest) (string, color.Color) {
 			return "✓ approved", greenColor
 		}
 		return "no review needed", secondaryColor
+	case app.StatusBlocked:
+		if pullRequest.Checks == app.ChecksFailing {
+			names := sanitizedCheckNames(pullRequest.FailingChecks)
+			switch len(names) {
+			case 0:
+				return "✗ checks failing", errorColor
+			case 1:
+				return "✗ " + names[0], errorColor
+			default:
+				return fmt.Sprintf("✗ %d checks failing", len(names)), errorColor
+			}
+		}
+		if pullRequest.Review == app.ReviewChangesRequested {
+			return "changes requested", errorColor
+		}
+		return "✗ blocked", errorColor
 	case app.StatusWaiting:
 		switch {
 		case pullRequest.Checks == app.ChecksPending:
@@ -212,20 +189,27 @@ func (m Model) reasonFor(pullRequest app.PullRequest) (string, color.Color) {
 	}
 }
 
+func whyBackground(pullRequest app.PullRequest) color.Color {
+	switch app.StatusGroupOf(pullRequest) {
+	case app.StatusReady:
+		if pullRequest.Review == app.ReviewApproved {
+			return lipgloss.Color("#13261D")
+		}
+		return lipgloss.Color("#1B2230")
+	case app.StatusWaiting:
+		return lipgloss.Color("#2A2416")
+	case app.StatusBlocked:
+		return lipgloss.Color("#2C1920")
+	default:
+		return nil
+	}
+}
+
 func (m Model) renderPullRequestRow(pullRequest app.PullRequest, cursor bool, labelWidth, width int) string {
 	checkbox := "□"
 	if m.checked[pullRequest.ID] {
 		checkbox = "■"
 	}
-
-	rightWidth := min(whyColumnWidth+columnGapWidth+ageColumnWidth, max(0, width-3))
-	available := max(0, width-2-rightWidth)
-	labelColumn := min(labelWidth+labelGap, available/2)
-
-	label := padTo(truncateDisplayLine(pullRequestLabel(pullRequest), max(0, labelColumn-labelGap)), labelColumn)
-	titleWidth := max(0, available-labelColumn)
-	title := padTo(truncateDisplayLine(oneLine(sanitizeTerminalText(pullRequest.Title, false)), titleWidth), titleWidth)
-	age := compactAge(m.now(), pullRequest.CreatedAt)
 
 	checkboxStyle := fg(mutedColor)
 	if m.checked[pullRequest.ID] {
@@ -235,54 +219,48 @@ func (m Model) renderPullRequestRow(pullRequest app.PullRequest, cursor bool, la
 	if m.checked[pullRequest.ID] {
 		labelStyle = fg(accentColor)
 	}
-	line := checkboxStyle.Render(checkbox) + " " + labelStyle.Render(label) + fg(textColor).Render(title)
+	titleText := oneLine(sanitizeTerminalText(pullRequest.Title, false))
+	labelText := pullRequestLabel(pullRequest)
 
-	reason, reasonColor := m.reasonFor(pullRequest)
-	if rightWidth >= whyColumnWidth+columnGapWidth+ageColumnWidth {
-		whyField := ""
-		if reason != "" {
-			whyField = padLeftTo(truncateDisplayLine(reason, whyColumnWidth), whyColumnWidth)
-			line += fg(reasonColor).Render(whyField)
-		} else {
-			line += strings.Repeat(" ", whyColumnWidth)
+	// Very narrow terminals keep the checkbox and the title; there is no room
+	// for the reason or age lanes.
+	if width < 2+whyColumnWidth+whyGap+ageColumnWidth {
+		title := padTo(truncateDisplayLine(titleText, max(0, width-2)), max(0, width-2))
+		line := checkboxStyle.Render(checkbox) + " " + fg(textColor).Render(title)
+		if cursor {
+			return cursorStyle().Render(padTo(ansi.Strip(line), width))
 		}
-		line += " " + fg(secondaryColor).Render(padLeftTo(truncateDisplayLine(age, ageColumnWidth), ageColumnWidth))
-	} else if rightWidth > 0 {
-		line += fg(secondaryColor).Render(padLeftTo(truncateDisplayLine(age, rightWidth), rightWidth))
+		return padTo(ansi.Truncate(line, width, ""), width)
 	}
+
+	available := max(0, width-2-whyColumnWidth-whyGap-ageColumnWidth)
+	labelColumn := min(labelWidth+labelGap, available/2)
+	titleWidth := max(0, available-labelColumn)
+
+	label := padTo(truncateDisplayLine(labelText, max(0, labelColumn-labelGap)), labelColumn)
+	title := padTo(truncateDisplayLine(titleText, titleWidth), titleWidth)
+	reason, reasonColor := m.reasonFor(pullRequest)
+	whyField := padTo(truncateDisplayLine(reason, whyColumnWidth), whyColumnWidth)
+	age := compactAge(m.now(), pullRequest.CreatedAt)
+	ageField := padLeftTo(truncateDisplayLine(age, ageColumnWidth), ageColumnWidth)
+
+	line := checkboxStyle.Render(checkbox) + " " + labelStyle.Render(label)
+	if reason != "" {
+		background := whyBackground(pullRequest)
+		if background != nil {
+			line += lipgloss.NewStyle().Foreground(reasonColor).Background(background).Render(whyField)
+		} else {
+			line += fg(reasonColor).Render(whyField)
+		}
+	} else {
+		line += whyField
+	}
+	line += " " + fg(textColor).Render(title) + fg(secondaryColor).Render(ageField)
+
 	if cursor {
 		return cursorStyle().Render(padTo(ansi.Strip(line), width))
 	}
 	return padTo(ansi.Truncate(line, width, ""), width)
-}
-
-func (m Model) blockedDetail(pullRequest app.PullRequest) (string, string) {
-	var headline []string
-	suffix := ""
-	if pullRequest.Checks == app.ChecksFailing {
-		names := sanitizedCheckNames(pullRequest.FailingChecks)
-		switch len(names) {
-		case 0:
-			headline = append(headline, "✗ checks failing")
-		case 1:
-			headline = append(headline, fmt.Sprintf("✗ %s failing", names[0]))
-			if pullRequest.ChecksTotal > 0 {
-				suffix = fmt.Sprintf(" · 1 of %d checks", pullRequest.ChecksTotal)
-			}
-		default:
-			headline = append(headline, fmt.Sprintf("✗ %d checks failing: %s", len(names), strings.Join(names, ", ")))
-			if pullRequest.ChecksTotal > 0 {
-				suffix = fmt.Sprintf(" · %d of %d checks", len(names), pullRequest.ChecksTotal)
-			}
-		}
-	}
-	if pullRequest.Review == app.ReviewChangesRequested {
-		headline = append(headline, "✗ changes requested")
-	}
-	if len(headline) == 0 {
-		headline = append(headline, "✗ blocked")
-	}
-	return strings.Join(headline, " · "), suffix
 }
 
 func sanitizedCheckNames(names []string) []string {
@@ -300,13 +278,6 @@ func sanitizedCheckNames(names []string) []string {
 		cleaned = append(cleaned, name)
 	}
 	return cleaned
-}
-
-func (m Model) renderBlockedWhy(pullRequest app.PullRequest, labelWidth, width int) string {
-	heading, suffix := m.blockedDetail(pullRequest)
-	indent := max(0, min(blockedDetailIn+m.labelColumn(labelWidth, width), max(0, width-1)))
-	line := strings.Repeat(" ", indent) + fg(errorColor).Render(heading) + fg(mutedColor).Render(suffix)
-	return padTo(ansi.Truncate(line, width, "…"), width)
 }
 
 func fitLines(lines []string, width, height int) []string {

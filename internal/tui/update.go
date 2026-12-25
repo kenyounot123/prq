@@ -68,6 +68,13 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		case "?":
 			m.showHelp = !m.showHelp
 			return m, nil
+		case "d":
+			if m.detailsVisible() {
+				m.details = detailsHidden
+			} else {
+				m.details = detailsShown
+			}
+			return m, nil
 		case "r":
 			if m.refreshing {
 				return m, nil

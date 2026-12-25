@@ -1,20 +1,18 @@
  prq  6 open  ● 1 ready  ✗ 2 blocked  ○ 2 waiting  ◇ 1 draft                                              synced 8m ago
 
- ● READY TO MERGE 1                                                                                      WHY IT'S READY
- □ api#184  Fix session refresh                                                                        ✓ approved   10d
+ ● READY TO MERGE 1
+ □ api#184 ✓ approved        Fix session refresh                                                                    10d
 
- ✗ BLOCKED 2                                                                                           WHY IT'S BLOCKED
- □ api#201  Rotate signing keys without invalidating live sessions or the refresh token cache                        3h
-            ✗ lint / PR Title failing · 1 of 22 checks
- □ web#77   Migrate billing webhooks                                                                                 2d
-            ✗ changes requested
+ ✗ BLOCKED 2
+ □ api#201 ✗ lint / PR Title Rotate signing keys without invalidating live sessions or the refresh token cache       3h
+ □ web#77  changes requested Migrate billing webhooks                                                                2d
 
- ○ WAITING ON REVIEW 2                                                                                    WHAT IT NEEDS
- □ api#190  Cache session lookups                                                                ◌ checks pending    5h
- □ web#85   Trim bundle size                                                                      review required    1d
+ ○ WAITING ON REVIEW 2
+ □ api#190 ◌ checks pending  Cache session lookups                                                                   5h
+ □ web#85  review required   Trim bundle size                                                                        1d
 
  ◇ DRAFT 1
- □ web#92   Add invoice filters                                                                                      5d
+ □ web#92                    Add invoice filters                                                                     5d
 
 
 
@@ -29,4 +27,6 @@
 
 
 
- ↑↓ move  space select  a select all  esc clear  c copy url  C copy all URLs  o open  r refresh  ? less  q quit
+
+ ↑↓ move  space select  a select all  esc clear  c copy url  C copy all URLs  o open  r refresh  d details  ? less
+ q quit
