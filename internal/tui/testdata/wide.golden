@@ -1,25 +1,23 @@
- prq  6 open  ● 1 ready  ✗ 2 blocked  ○ 2 waiting  ◇ 1 draft                                    2 picked  synced 8m ago
+ prq  6 open  ● 1 ready  ✗ 2 blocked  ○ 2 waiting  ◇ 1 draft                                                                         2 picked  synced 8m ago
 
- ● READY TO MERGE 1                                                                                      WHY IT'S READY
- ■ api#184  Fix session refresh                                                                        ✓ approved   10d
-
- ✗ BLOCKED 2                                                                                           WHY IT'S BLOCKED
- □ api#201  Rotate signing keys without invalidating live sessions or the refresh token cache                        3h
-            ✗ lint / PR Title failing · 1 of 22 checks
- ■ web#77   Migrate billing webhooks                                                                                 2d
-            ✗ changes requested
-
- ○ WAITING ON REVIEW 2                                                                                    WHAT IT NEEDS
- □ api#190  Cache session lookups                                                                ◌ checks pending    5h
- □ web#85   Trim bundle size                                                                      review required    1d
-
- ◇ DRAFT 1
- □ web#92   Add invoice filters                                                                                      5d
-
-
-
-
-
+ ● READY TO MERGE 1                                                                                                    ╭───────────────────────────────────╮
+ ■ api#184 ✓ approved        Fix session refresh                                                                  10d  │ INSPECTOR             selected PR │
+                                                                                                                       │                                   │
+ ✗ BLOCKED 2                                                                                                           │ api#201  ✗ blocked                │
+ □ api#201 ✗ lint / PR Title Rotate signing keys without invalidating live sessions or the refresh token cache     3h  │ Rotate signing keys without       │
+ ■ web#77  changes requested Migrate billing webhooks                                                              2d  │ invalidating live sessions or the │
+                                                                                                                       │ refresh token cache               │
+ ○ WAITING ON REVIEW 2                                                                                                 │                                   │
+ □ api#190 ◌ checks pending  Cache session lookups                                                                 5h  │ REVIEW            CHECKS ✗        │
+ □ web#85  review required   Trim bundle size                                                                      1d  │ ○ required        1 of 22 failing │
+                                                                                                                       │                                   │
+ ◇ DRAFT 1                                                                                                             │ FAILING CHECKS                    │
+ □ web#92                    Add invoice filters                                                                   5d  │ ✗ lint / PR Title                 │
+                                                                                                                       │                                   │
+                                                                                                                       │ ───────────────────────────────── │
+                                                                                                                       │                                   │
+                                                                                                                       │ o open on GitHub                  │
+                                                                                                                       ╰───────────────────────────────────╯
 
 
 
@@ -29,4 +27,6 @@
 
 
 
- ↑↓ move  space select  c copy 2 URLs  esc clear  o open  r refresh  ? help                  selection survives refresh
+
+
+ ↑↓ move  space select  c copy 2 URLs  esc clear  o open  r refresh  d details  ? help                                            selection survives refresh

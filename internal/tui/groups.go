@@ -16,6 +16,7 @@ var (
 	secondaryColor = lipgloss.Color("#98A0B3")
 	textColor      = lipgloss.Color("#E8EAF0")
 	onAccentColor  = lipgloss.Color("#1D1333")
+	ruleColor      = lipgloss.Color("#363B4D")
 )
 
 type groupPresentation struct {

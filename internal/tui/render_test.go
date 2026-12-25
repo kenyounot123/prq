@@ -57,8 +57,9 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 		name       string
 		width      int
 		goldenFile string
+		wide       bool
 	}{
-		{name: "wide", width: 120, goldenFile: "wide.golden"},
+		{name: "wide", width: 157, goldenFile: "wide.golden", wide: true},
 		{name: "narrow", width: 80, goldenFile: "narrow.golden"},
 	}
 
@@ -67,7 +68,7 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 			model := renderTestModel()
 			model.checked["PR_web_77"] = true
 			model.checked["PR_api_184"] = true
-			model = selectPullRequest(t, model, "PR_api_190")
+			model = selectPullRequest(t, model, "PR_api_201")
 			model = updateModel(t, model, tea.WindowSizeMsg{Width: tt.width, Height: 32})
 
 			view := model.View()
@@ -84,22 +85,46 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 				"● 1 ready", "✗ 2 blocked", "○ 2 waiting", "◇ 1 draft",
 				"2 picked", "synced 8m ago",
 				"● READY TO MERGE", "✗ BLOCKED", "○ WAITING ON REVIEW", "◇ DRAFT",
-				"WHY IT'S READY", "WHY IT'S BLOCKED", "WHAT IT NEEDS",
 				"api#201", "web#77", "Cache session lookups",
-				"✓ approved", "✗ lint / PR Title failing", "· 1 of 22 checks",
+				"✓ approved", "✗ lint / PR Title", "changes requested",
+				"◌ checks pending", "review required",
 				"↑↓ move", "space select", "c copy 2 URLs", "esc clear", "? help",
 			} {
 				if !strings.Contains(stripped, required) {
 					t.Errorf("render missing %q", required)
 				}
 			}
-			if tt.width == 120 && !strings.Contains(stripped, "6 open") {
-				t.Error("wide header lost the open pull request count")
+			if tt.wide {
+				for _, required := range []string{
+					"INSPECTOR", "selected PR", "✗ blocked",
+					"1 of 22 failing", "○ required", "FAILING CHECKS", "d details",
+				} {
+					if !strings.Contains(stripped, required) {
+						t.Errorf("wide render missing inspector content %q", required)
+					}
+				}
+				if !strings.Contains(stripped, "6 open") {
+					t.Error("wide header lost the open pull request count")
+				}
+			} else {
+				for _, forbidden := range []string{"INSPECTOR", "selected PR", "1 of 22 failing"} {
+					if strings.Contains(stripped, forbidden) {
+						t.Errorf("narrow render unexpectedly contains inspector content %q", forbidden)
+					}
+				}
 			}
-			for _, forbidden := range []string{"DESCRIPTION", "acme/api #190", "▸"} {
+			for _, forbidden := range []string{
+				"WHY IT'S READY", "WHY IT'S BLOCKED", "WHAT IT NEEDS", "DESCRIPTION", "acme/api #190", "▸",
+			} {
 				if strings.Contains(stripped, forbidden) {
 					t.Errorf("render still contains old detail-pane content %q", forbidden)
 				}
+			}
+
+			blockedLine := renderedLines(t, model)[lineContaining(stripped, "✗ lint / PR Title")]
+			blockedListPart := strings.SplitN(blockedLine, "│", 2)[0]
+			if whyAt, titleAt := strings.Index(blockedListPart, "✗ lint / PR Title"), strings.Index(blockedListPart, "Rotate signing keys"); whyAt < 0 || titleAt < 0 || whyAt > titleAt {
+				t.Errorf("why is not anchored before the title in %q", blockedListPart)
 			}
 
 			readyAt := strings.Index(stripped, "READY TO MERGE")
@@ -111,6 +136,64 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 			}
 			assertGolden(t, tt.goldenFile, view.Content)
 		})
+	}
+}
+
+func TestRenderCapsAndCentersTheWorkspace(t *testing.T) {
+	model := renderTestModel()
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 300, Height: 32})
+	assertFitsTerminal(t, model, "300-column terminal")
+
+	lines := renderedLines(t, model)
+	left := len(lines[0]) - len(strings.TrimLeft(lines[0], " "))
+	wantLeft := (300 - maxWorkspaceWidth) / 2
+	if left != wantLeft {
+		t.Fatalf("left margin = %d, want %d for a %d-column workspace in a 300-column terminal", left, wantLeft, maxWorkspaceWidth)
+	}
+	if !strings.Contains(lines[0], "prq") || !strings.Contains(strings.Join(lines, "\n"), "INSPECTOR") {
+		t.Fatalf("wide workspace does not contain the list and inspector: %q", lines[0])
+	}
+	if width := ansi.StringWidth(strings.TrimRight(lines[0], " ")) - left; width != maxWorkspaceWidth {
+		t.Fatalf("workspace line width = %d, want %d", width, maxWorkspaceWidth)
+	}
+}
+
+func TestRenderDetailsKeyTogglesTheInspector(t *testing.T) {
+	model := renderTestModel()
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 157, Height: 32})
+	if !strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
+		t.Fatal("wide terminal is missing its inspector by default")
+	}
+	if !strings.Contains(ansi.Strip(model.View().Content), "the card follows the highlight") {
+		t.Fatal("wide terminal is missing the inspector hint")
+	}
+
+	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "d", Code: 'd'}))
+	if strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
+		t.Fatal("d did not hide the inspector")
+	}
+	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "d", Code: 'd'}))
+	if !strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
+		t.Fatal("d did not show the inspector again")
+	}
+
+	model = renderTestModel()
+	model = selectPullRequest(t, model, "PR_api_201")
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 80, Height: 32})
+	if strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
+		t.Fatal("narrow terminal should not show the rail by default")
+	}
+	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "d", Code: 'd'}))
+	narrow := ansi.Strip(model.View().Content)
+	if !strings.Contains(narrow, "INSPECTOR") || !strings.Contains(narrow, "1 of 22 failing") {
+		t.Fatalf("d on a narrow terminal did not show the detail page:\n%s", narrow)
+	}
+	if strings.Contains(narrow, "● READY TO MERGE") {
+		t.Fatal("narrow detail page should replace the list, not squeeze it")
+	}
+	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "d", Code: 'd'}))
+	if !strings.Contains(ansi.Strip(model.View().Content), "● READY TO MERGE") {
+		t.Fatal("d did not return from the narrow detail page to the list")
 	}
 }
 
@@ -145,23 +228,30 @@ func TestRenderBeforeFirstWindowSizeDoesNotPanic(t *testing.T) {
 	_ = renderTestModel().View()
 }
 
-func TestRenderListRowShowsReasonColumnAndAge(t *testing.T) {
+func TestRenderListAnchorsReasonBesideTheLabel(t *testing.T) {
 	model := renderTestModel()
-	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 32})
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 157, Height: 32})
 	rendered := ansi.Strip(model.View().Content)
 
 	for _, want := range []string{
 		"✓ approved", "◌ checks pending", "review required",
-		"✗ lint / PR Title failing", "· 1 of 22 checks", "✗ changes requested",
+		"✗ lint / PR Title", "changes requested",
 	} {
 		if !strings.Contains(rendered, want) {
 			t.Errorf("render missing %q", want)
 		}
 	}
+	if strings.Contains(rendered, "✗ lint / PR Title failing") {
+		t.Error("blocked detail is still rendered as a second line")
+	}
 
 	readyLine := renderedLines(t, model)[lineContaining(rendered, "api#184")]
-	if !strings.Contains(readyLine, "✓ approved") || !strings.Contains(readyLine, "10d") {
-		t.Errorf("ready row = %q, want its reason and age", readyLine)
+	labelAt := strings.Index(readyLine, "api#184")
+	whyAt := strings.Index(readyLine, "✓ approved")
+	titleAt := strings.Index(readyLine, "Fix session refresh")
+	ageAt := strings.Index(readyLine, "10d")
+	if labelAt < 0 || whyAt < 0 || titleAt < 0 || ageAt < 0 || !(labelAt < whyAt && whyAt < titleAt && titleAt < ageAt) {
+		t.Errorf("row order = %q, want label, why, title, age", readyLine)
 	}
 	if strings.Contains(rendered, "acme/api#201") {
 		t.Error("list label includes the owner")
@@ -185,19 +275,25 @@ func TestRenderReadyReasonDistinguishesApprovalFromNoReviewNeeded(t *testing.T) 
 	}
 }
 
-func TestRenderBlockedRowsNameTheFailingCheckAndCount(t *testing.T) {
+func TestRenderBlockedReasonsAndInspectorShowTheFailingCheck(t *testing.T) {
 	model := renderTestModel()
-	model = updateModel(t, model, tea.WindowSizeMsg{Width: 120, Height: 32})
-	lines := renderedLines(t, model)
+	model = selectPullRequest(t, model, "PR_api_201")
+	model = updateModel(t, model, tea.WindowSizeMsg{Width: 157, Height: 32})
+	rendered := ansi.Strip(model.View().Content)
 
-	row := lineContaining(strings.Join(lines, "\n"), "api#201")
-	detail := lines[row+1]
-	if !strings.Contains(detail, "✗ lint / PR Title failing") || !strings.Contains(detail, "· 1 of 22 checks") {
-		t.Fatalf("blocked detail = %q, want the failing check name and count", detail)
+	for _, want := range []string{
+		"✗ lint / PR Title", "FAILING CHECKS", "1 of 22 failing", "○ required",
+	} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("render missing %q", want)
+		}
 	}
-	webRow := lineContaining(strings.Join(lines, "\n"), "web#77")
-	if !strings.Contains(lines[webRow+1], "✗ changes requested") {
-		t.Fatalf("changes-requested detail = %q", lines[webRow+1])
+	if strings.Contains(rendered, "✗ lint / PR Title failing") {
+		t.Error("blocked detail is duplicated under the row")
+	}
+	webLine := renderedLines(t, model)[lineContaining(rendered, "web#77")]
+	if !strings.Contains(webLine, "changes requested") {
+		t.Fatalf("changes-requested row = %q", webLine)
 	}
 
 	noNames := blockedPullRequest("PR_no_names", 3)
@@ -247,7 +343,7 @@ func TestRenderSyncStates(t *testing.T) {
 func TestRenderRefreshAndHelpStates(t *testing.T) {
 	helpBindings := []string{
 		"↑↓ move", "space select", "a select all", "esc clear", "c copy url",
-		"C copy all URLs", "o open", "r refresh", "? less", "q quit",
+		"C copy all URLs", "o open", "r refresh", "d details", "? less", "q quit",
 	}
 	tests := []struct {
 		name       string
@@ -442,8 +538,8 @@ func TestRenderSanitizesUntrustedPullRequestTextWithoutMutatingDomainData(t *tes
 	for _, want := range []string{
 		"api#9",
 		"Fix linked title�back�space�c1",
-		"✗ lint / PR Title failing",
-		"· 1 of 2 checks",
+		"✗ lint / PR Title",
+		"1 of 2 failing",
 	} {
 		if !strings.Contains(stripped, want) {
 			t.Errorf("sanitized render missing %q:\n%s", want, stripped)

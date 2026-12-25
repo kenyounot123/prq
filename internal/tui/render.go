@@ -31,15 +31,28 @@ func (m Model) View() tea.View {
 func (m Model) render() string {
 	width := m.contentWidth()
 	lines := []string{m.renderHeader(width), strings.Repeat(" ", width)}
-	lines = append(lines, m.renderListPane(width, m.bodyHeight())...)
+	bodyHeight := m.bodyHeight()
+	switch {
+	case m.detailPageVisible():
+		lines = append(lines, m.renderDetailPage(width, bodyHeight)...)
+	case m.railVisible():
+		left := m.renderListPane(m.listWidth(), bodyHeight)
+		right := m.renderInspector(inspectorWidth, bodyHeight)
+		for index := range left {
+			lines = append(lines, left[index]+strings.Repeat(" ", inspectorGap)+right[index])
+		}
+	default:
+		lines = append(lines, m.renderListPane(width, bodyHeight)...)
+	}
 	lines = append(lines, m.footerLines()...)
 	if m.height > 0 && len(lines) > m.height {
 		lines = lines[len(lines)-m.height:]
 	}
 
-	margin := strings.Repeat(" ", pageMargin)
+	leftMargin := (m.width - width) / 2
+	rightMargin := m.width - width - leftMargin
 	for index, line := range lines {
-		lines[index] = margin + line + margin
+		lines[index] = strings.Repeat(" ", leftMargin) + line + strings.Repeat(" ", rightMargin)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -159,12 +172,16 @@ func (m Model) footerLines() []string {
 		bindings = append(bindings,
 			binding{"o", "open"},
 			binding{"r", "refresh"},
+			binding{"d", "details"},
 			binding{"?", "help"},
 		)
 
 		right := statusText
 		if right == "" && len(m.checked) > 0 && width >= 100 {
 			right = fg(mutedColor).Render("selection survives refresh")
+		}
+		if right == "" && m.railVisible() {
+			right = fg(mutedColor).Render("the card follows the highlight")
 		}
 		room := width
 		if right != "" {
@@ -183,6 +200,7 @@ func (m Model) footerLines() []string {
 		{"C", "copy all URLs"},
 		{"o", "open"},
 		{"r", "refresh"},
+		{"d", "details"},
 		{"?", "less"},
 		{"q", "quit"},
 	}, width)
