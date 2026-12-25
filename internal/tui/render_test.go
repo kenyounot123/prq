@@ -60,6 +60,7 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 		wide       bool
 	}{
 		{name: "wide", width: 157, goldenFile: "wide.golden", wide: true},
+		{name: "wide full", width: 300, goldenFile: "wide-full.golden", wide: true},
 		{name: "narrow", width: 80, goldenFile: "narrow.golden"},
 	}
 
@@ -139,22 +140,34 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 	}
 }
 
-func TestRenderCapsAndCentersTheWorkspace(t *testing.T) {
+func TestRenderExpandsWorkspaceToTerminalWidth(t *testing.T) {
 	model := renderTestModel()
 	model = updateModel(t, model, tea.WindowSizeMsg{Width: 300, Height: 32})
 	assertFitsTerminal(t, model, "300-column terminal")
 
 	lines := renderedLines(t, model)
 	left := len(lines[0]) - len(strings.TrimLeft(lines[0], " "))
-	wantLeft := (300 - maxWorkspaceWidth) / 2
-	if left != wantLeft {
-		t.Fatalf("left margin = %d, want %d for a %d-column workspace in a 300-column terminal", left, wantLeft, maxWorkspaceWidth)
+	if left != pageMargin {
+		t.Fatalf("left margin = %d, want %d for a full-width workspace", left, pageMargin)
+	}
+	wantContentWidth := 300 - 2*pageMargin
+	if got := model.contentWidth(); got != wantContentWidth {
+		t.Fatalf("content width = %d, want %d", got, wantContentWidth)
+	}
+	wantListWidth := wantContentWidth - inspectorGap - inspectorWidth
+	if got := model.listWidth(); got != wantListWidth {
+		t.Fatalf("list width = %d, want %d beside the inspector", got, wantListWidth)
+	}
+
+	inspectorAt := strings.Index(lines[2], "╭")
+	if inspectorAt < 0 || ansi.StringWidth(lines[2][:inspectorAt]) != pageMargin+wantListWidth+inspectorGap {
+		t.Fatalf("inspector does not sit against the right page margin at column %d: %q", inspectorAt, lines[2])
 	}
 	if !strings.Contains(lines[0], "prq") || !strings.Contains(strings.Join(lines, "\n"), "INSPECTOR") {
 		t.Fatalf("wide workspace does not contain the list and inspector: %q", lines[0])
 	}
-	if width := ansi.StringWidth(strings.TrimRight(lines[0], " ")) - left; width != maxWorkspaceWidth {
-		t.Fatalf("workspace line width = %d, want %d", width, maxWorkspaceWidth)
+	if width := ansi.StringWidth(strings.TrimRight(lines[0], " ")) - left; width != wantContentWidth {
+		t.Fatalf("workspace line width = %d, want %d", width, wantContentWidth)
 	}
 }
 
@@ -198,7 +211,7 @@ func TestRenderDetailsKeyTogglesTheInspector(t *testing.T) {
 }
 
 func TestRenderFitsTerminalAtEverySize(t *testing.T) {
-	for _, width := range []int{12, 20, 30, 60, 80, 99, 100, 120, 180} {
+	for _, width := range []int{12, 20, 30, 60, 80, 99, 100, 120, 180, 300} {
 		for _, height := range []int{6, 8, 12, 20, 40} {
 			for _, help := range []bool{false, true} {
 				for _, checked := range []int{0, 1, 4} {
