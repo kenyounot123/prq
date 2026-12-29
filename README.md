@@ -8,11 +8,16 @@ authored across a selected set of GitHub repositories.
 PRQ restores pull request context without making you keep a browser dashboard
 open. It shows open pull requests authored by the current GitHub user, grouped
 by what you can do about them: ready to merge, blocked, waiting on review, and
-drafts. Ready comes first. Each pull request takes one row. A fixed `why` column
-right after the PR label says why it can merge (`✓ approved`, `no review
-needed`), what is waiting (`review required`, `◌ checks pending`), or which
-check is blocking it. Checkboxes let you select a subset to copy, and the header
-and footer show the selection.
+drafts. Ready comes first, in a green lane that stays at the top while the other
+groups scroll beneath it. When nothing is ready, the lane says so. Each pull
+request takes one row. A fixed `why` column right after the PR label says why it
+can merge (`✓ approved`, `no review needed`), what is waiting (`review
+required`, `◌ checks pending`), or which check is blocking it. Checkboxes let you
+select a subset to copy, and the header and footer show the selection.
+
+Colors follow your terminal: PRQ asks whether the background is light or dark and
+uses a matching palette. Status is never shown by color alone, so it also works
+with `NO_COLOR`.
 
 The dashboard only queries the organization and repository allowlist chosen
 during setup; it does not scan local checkouts or discover other repositories.
@@ -27,16 +32,20 @@ instead of drifting to the far right. Descriptions still live in GitHub: press
 `o` to open the highlighted pull request.
 
 The dashboard displays cached results immediately, refreshes from GitHub in the
-background, and keeps usable cached data visible if a refresh fails.
+background, and keeps usable cached data visible if a refresh fails. The failure
+is shown under the header until the next successful refresh.
 
-![PRQ filling a 220-column terminal](docs/assets/prq-wide.svg)
+![PRQ in a 160-column terminal: a green lane of ready pull requests above the blocked, waiting and draft groups, with the inspector card on the right](docs/assets/prq-wide.svg)
 
 Below 132 columns the inspector is hidden and the list uses the full width.
 Press `d` to open the same inspector as a detail page. The header drops the
 open count and then lower-priority group counts, and the footer drops hints
-before it truncates:
+before it truncates. In a long list, `↑ N more` and `↓ N more` count what is out
+of view, and the ready lane takes at most half the height unless the other groups
+need less. Terminals shorter than 13 rows (a little taller with full help open)
+scroll everything as one list, and the header still counts what is ready:
 
-![PRQ at 80 columns with the narrow list layout](docs/assets/prq-narrow.svg)
+![PRQ at 80 columns, scrolled to the end of 36 pull requests with the ready lane still at the top](docs/assets/prq-narrow.svg)
 
 ## Status: macOS-only v1
 
@@ -222,6 +231,37 @@ go build ./cmd/prq
 ```
 
 CI runs formatting, vet, race-enabled tests, and a build on macOS.
+
+After an intended visual change, update the text and color golden files and check
+their diff:
+
+```bash
+UPDATE_GOLDEN=1 go test ./internal/tui
+```
+
+The screenshots above use invented pull requests from `internal/demo`. Regenerate
+them with [freeze](https://github.com/charmbracelet/freeze):
+
+```bash
+go run ./internal/demo/preview focus-checked 160 24 | freeze --language ansi --background "#0e1016" --padding 20 --output docs/assets/prq-wide.svg
+go run ./internal/demo/preview many-bottom 80 24 | freeze --language ansi --background "#0e1016" --padding 20 --output docs/assets/prq-narrow.svg
+```
+
+### Glance check
+
+To test whether the dashboard answers its question at a glance, hand the keyboard
+to someone who has never seen PRQ and run:
+
+```bash
+go run ./internal/demo/glance
+```
+
+It asks "Which pull request can you merge?" about five screens of invented pull
+requests, in a terminal at least 80 columns by 24 rows. Say nothing about colors,
+groups or keys beforehand. It times each screen until they press Enter, then
+checks the number they type. A good result is five right answers, a first look
+under 10 seconds and a median under 3. Those limits are a starting point, not a
+standard. A wrong answer matters more than a slow one: ask what they looked at.
 
 ## Contributing
 

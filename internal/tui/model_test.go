@@ -549,8 +549,8 @@ func TestRefreshFailurePreservesCachedDataAndMarksItStale(t *testing.T) {
 	if !got.stale {
 		t.Fatal("failed cached refresh is not marked stale")
 	}
-	if footer := footerText(got); !strings.Contains(footer, "Refresh failed: network unavailable") {
-		t.Fatalf("footer = %q, want refresh failure", footer)
+	if notice := noticeText(got); !strings.Contains(notice, "Refresh failed: network unavailable") {
+		t.Fatalf("notice = %q, want refresh failure", notice)
 	}
 }
 
@@ -666,8 +666,11 @@ func TestRefreshOutcomeWinsOverEarlierActionCompletionInBothMessageOrders(t *tes
 			}
 			assertRefreshStatus := func(t *testing.T, model Model) {
 				t.Helper()
-				if footer := footerText(model); !strings.Contains(footer, tt.wantStatus) {
-					t.Fatalf("footer = %q, want refresh outcome %q", footer, tt.wantStatus)
+				if shown := noticeText(model) + footerText(model); !strings.Contains(shown, tt.wantStatus) {
+					t.Fatalf("notice and footer = %q, want refresh outcome %q", shown, tt.wantStatus)
+				}
+				if footer := footerText(model); strings.Contains(footer, "Copied") {
+					t.Fatalf("footer = %q, still confirms the earlier copy", footer)
 				}
 			}
 
@@ -721,8 +724,8 @@ func TestRefreshSuccessReplacesCacheWarningWithCurrentWarning(t *testing.T) {
 	if !errors.Is(got.cacheWarning, newWarning) {
 		t.Fatalf("cache warning = %v, want %v", got.cacheWarning, newWarning)
 	}
-	if footer := footerText(got); !strings.Contains(footer, "Warning: disk full") {
-		t.Fatalf("footer = %q, want cache warning", footer)
+	if notice := noticeText(got); !strings.Contains(notice, "Warning: disk full") {
+		t.Fatalf("notice = %q, want cache warning", notice)
 	}
 }
 
@@ -730,7 +733,7 @@ func TestHelpKeyTogglesExpandedHelp(t *testing.T) {
 	model := NewModel(
 		context.Background(),
 		app.Selection{Organization: "acme", Repositories: []string{"acme/api"}},
-		snapshotPointer(testSnapshot()),
+		snapshotPointer(testSnapshot(testPullRequest("PR_1", "acme/api", 1))),
 		nil,
 		testDependencies(),
 	)

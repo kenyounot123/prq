@@ -1,9 +1,7 @@
- prq  0 open                                                                                               never synced
+ prq                                                                                                       never synced
 
- Refresh failed: network unavailable
- Press r to retry or q to quit.
-
-
+ ✗ Refresh failed: network unavailable
+   Press r to retry or q to quit.
 
 
 
@@ -29,4 +27,6 @@
 
 
 
- ↑↓ move  space select  c copy url  o open  r refresh  d details  ? help
+
+
+ r refresh  q quit

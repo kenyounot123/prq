@@ -1,36 +1,18 @@
 package tui
 
-import (
-	"image/color"
-
-	"charm.land/lipgloss/v2"
-	"github.com/kenyounot123/prq/internal/app"
-)
-
-var (
-	accentColor    = lipgloss.Color("#A992FF")
-	greenColor     = lipgloss.Color("#8BE0A4")
-	amberColor     = lipgloss.Color("#F5BD63")
-	errorColor     = lipgloss.Color("#FF8FA3")
-	mutedColor     = lipgloss.Color("#7E879B")
-	secondaryColor = lipgloss.Color("#98A0B3")
-	textColor      = lipgloss.Color("#E8EAF0")
-	onAccentColor  = lipgloss.Color("#1D1333")
-	ruleColor      = lipgloss.Color("#363B4D")
-)
+import "github.com/kenyounot123/prq/internal/app"
 
 type groupPresentation struct {
 	glyph      string
 	label      string
 	shortLabel string
-	color      color.Color
 }
 
 var groupPresentations = [...]groupPresentation{
-	app.StatusBlocked: {glyph: "✗", label: "BLOCKED", shortLabel: "blocked", color: errorColor},
-	app.StatusReady:   {glyph: "●", label: "READY TO MERGE", shortLabel: "ready", color: greenColor},
-	app.StatusWaiting: {glyph: "○", label: "WAITING ON REVIEW", shortLabel: "waiting", color: amberColor},
-	app.StatusDraft:   {glyph: "◇", label: "DRAFT", shortLabel: "draft", color: secondaryColor},
+	app.StatusBlocked: {glyph: "✗", label: "BLOCKED", shortLabel: "blocked"},
+	app.StatusReady:   {glyph: "●", label: "READY TO MERGE", shortLabel: "ready"},
+	app.StatusWaiting: {glyph: "○", label: "WAITING ON REVIEW", shortLabel: "waiting"},
+	app.StatusDraft:   {glyph: "◇", label: "DRAFT", shortLabel: "draft"},
 }
 
 func presentationOf(group app.StatusGroup) groupPresentation {

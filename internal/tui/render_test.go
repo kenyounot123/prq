@@ -178,9 +178,6 @@ func TestRenderDetailsKeyTogglesTheInspector(t *testing.T) {
 	if !strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
 		t.Fatal("wide terminal is missing its inspector by default")
 	}
-	if !strings.Contains(ansi.Strip(model.View().Content), "the card follows the highlight") {
-		t.Fatal("wide terminal is missing the inspector hint")
-	}
 
 	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "d", Code: 'd'}))
 	if strings.Contains(ansi.Strip(model.View().Content), "INSPECTOR") {
@@ -514,14 +511,6 @@ func TestRenderListScrollsToKeepCursorVisible(t *testing.T) {
 	rendered = ansi.Strip(model.View().Content)
 	if !strings.Contains(rendered, "WAITING ON REVIEW") || !strings.Contains(rendered, "api#1 ") {
 		t.Fatalf("scrolling back up lost the group header or cursor row:\n%s", rendered)
-	}
-}
-
-func TestRenderCursorRowHasPurpleBackground(t *testing.T) {
-	model := updateModel(t, renderTestModel(), tea.WindowSizeMsg{Width: 120, Height: 32})
-	raw := model.View().Content
-	if !strings.Contains(raw, "48;2;169;146;255") {
-		t.Fatal("cursor row has no #A992FF background")
 	}
 }
 

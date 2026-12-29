@@ -1,8 +1,6 @@
- prq  0 open                                                                                                   syncing…
+ prq                                                                                                           syncing…
 
- Loading pull requests…
-
-
+ ◌ Loading pull requests…
 
 
 
@@ -29,4 +27,6 @@
 
 
 
- ↑↓ move  space select  c copy url  o open  r refresh  d details  ? help
+
+
+ q quit

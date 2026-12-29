@@ -1,7 +1,7 @@
  prq  6 open  ● 1 ready  ✗ 2 blocked  ○ 2 waiting  ◇ 1 draft                                      stale · synced 8m ago
-
+                                                                                    Refresh failed: network unavailable
  ● READY TO MERGE 1
- □ api#184 ✓ approved        Fix session refresh                                                                    10d
+▌□ api#184 ✓ approved        Fix session refresh                                                                    10d
 
  ✗ BLOCKED 2
  □ api#201 ✗ lint / PR Title Rotate signing keys without invalidating live sessions or the refresh token cache       3h
@@ -29,4 +29,4 @@
 
 
 
- ↑↓ move  space select  c copy url  o open  r refresh  d details  ? help            Refresh failed: network unavailable
+ ↑↓ move  space select  c copy url  o open  r refresh  d details  ? help

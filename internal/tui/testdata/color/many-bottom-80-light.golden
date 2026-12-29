@@ -1,0 +1,80 @@
+text      #1b1f29
+secondary #4a505e
+muted     #5b6375
+accent    #5e2abc
+ready     #197037
+blocked   #750524
+waiting   #6a440b
+onReady   #f7fef8
+focusFill #e8e5fb
+panelFill #eef0f6
+readyFill #d5f5de
+rule      #9fa4b2
+
+| prq  36 open  ● 4 ready  ✗ 12 blocked  ○ 16 waiting  ◇ 4 draft   synced 8m ago
+      1 accent bold;  6 secondary;  15 ready;  26 secondary;  66 muted;
+
+|
+
+| ● READY TO MERGE 4
+      0 on ready;  1 onReady bold on ready;  20 on readyFill;
+
+| □ api#210 ✓ approved        Fix session refresh                             7h
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+| □ web#219 ✓ approved        Fix session refresh                             2d
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+| □ api#228 ✓ approved        Fix session refresh                             5d
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+| □ web#237 ✓ approved        Fix session refresh                             8d
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+|
+
+| ○ WAITING ON REVIEW 16 ───────────────────────────────────────────── ↑ 21 more
+      1 secondary bold;  21 muted;  24 rule;  70 secondary;
+
+| □ web#233 review required   Cache session lookups                           7d
+      1 muted;  3 secondary;
+
+| □ api#234 review required   Retry webhooks with jitter                      7d
+      1 muted;  3 secondary;
+
+| □ web#235 review required   Trim bundle size                                7d
+      1 muted;  3 secondary;
+
+| □ web#241 ◌ checks pending  Show the trial end date in the account menu     9d
+      1 muted;  3 secondary;
+
+| □ api#242 review required   Cache session lookups                           9d
+      1 muted;  3 secondary;
+
+| □ web#243 review required   Retry webhooks with jitter                      9d
+      1 muted;  3 secondary;
+
+| □ api#244 review required   Trim bundle size                               10d
+      1 muted;  3 secondary;
+
+|
+
+| ◇ DRAFT 4
+      1 secondary bold;  9 muted;
+
+| □ api#218                   Drop the legacy export job                      2d
+      1 muted;  3 secondary;
+
+| □ web#227                   Drop the legacy export job                      5d
+      1 muted;  3 secondary;
+
+| □ api#236                   Drop the legacy export job                      7d
+      1 muted;  3 secondary;
+
+|▌□ web#245                   Drop the legacy export job                     10d
+      0 accent on focusFill;  1 secondary on focusFill;  29 text bold on focusFill;  76 secondary on focusFill;
+
+|
+
+| ↑↓ move  space select  c copy url  o open  r refresh  d details  ? help
+      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  36 secondary bold;  38 muted;  44 secondary bold;  46 muted;  55 secondary bold;  57 muted;  66 secondary bold;  68 muted;

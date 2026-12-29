@@ -10,7 +10,7 @@ import (
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	next, cmd := m.update(msg)
-	next.scrollTop = next.scrolledTop()
+	next.scroll = next.settledScroll()
 	return next, cmd
 }
 
@@ -60,15 +60,29 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.status = statusLine{text: fmt.Sprintf("%s failed: %v", msg.action, msg.err), kind: statusError}
 		}
 	case tea.WindowSizeMsg:
+		firstSize := m.width == 0
 		m.resize(msg.Width, msg.Height)
+		if firstSize {
+			return m, tea.RequestBackgroundColor
+		}
+	case tea.FocusMsg:
+		// The terminal may have switched between light and dark meanwhile.
+		return m, tea.RequestBackgroundColor
+	case tea.BackgroundColorMsg:
+		m.lightBackground = !msg.IsDark()
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "q":
 			return m, tea.Quit
 		case "?":
-			m.showHelp = !m.showHelp
+			if len(m.pullRequests) > 0 {
+				m.showHelp = !m.showHelp
+			}
 			return m, nil
 		case "d":
+			if len(m.pullRequests) == 0 {
+				return m, nil
+			}
 			if m.detailsVisible() {
 				m.details = detailsHidden
 			} else {
@@ -89,7 +103,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			}
 			ordered := m.groupedPullRequests()
 			text := app.FormatSlackList(ordered)
-			success := fmt.Sprintf("Copied %d pull requests.", len(ordered))
+			success := fmt.Sprintf("Copied %s.", countOf(len(ordered), "pull request"))
 			return m, m.copyCmd(text, success)
 		case "space":
 			if pullRequest, ok := m.selectedPullRequest(); ok {
@@ -123,10 +137,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 						checked = append(checked, pullRequest)
 					}
 				}
-				success := fmt.Sprintf("Copied %d PRs.", len(checked))
-				if len(checked) == 1 {
-					success = "Copied 1 PR."
-				}
+				success := fmt.Sprintf("Copied %s.", countOf(len(checked), "PR"))
 				return m, m.copyCmd(app.FormatSlackList(checked), success)
 			}
 			pullRequest, ok := m.selectedPullRequest()

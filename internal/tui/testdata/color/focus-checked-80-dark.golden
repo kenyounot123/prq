@@ -1,0 +1,75 @@
+text      #e9ebf1
+secondary #b3bacb
+muted     #969eb2
+accent    #a992ff
+ready     #89f2ab
+blocked   #f3798b
+waiting   #e9b35e
+onReady   #092012
+focusFill #362f52
+panelFill #1b1f2a
+readyFill #132c20
+rule      #515869
+
+| prq  ● 3 ready  ✗ 3 blocked  ○ 2 waiting  ◇ 1 draft    2 picked  synced 8m ago
+      1 accent bold;  6 ready;  17 secondary;  56 accent bold;  66 muted;
+
+|
+
+| ● READY TO MERGE 3
+      0 on ready;  1 onReady bold on ready;  20 on readyFill;
+
+| ■ api#184 ✓ approved        Fix session refresh                            10d
+      0 on readyFill;  1 accent on readyFill;  11 ready on readyFill;  29 text on readyFill;  76 secondary on readyFill;
+
+| □ web#103 no review needed  Bump the date picker to 4.2                     2d
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+| □ api#177 ✓ approved        Return 409 when an invoice is already paid      6d
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  77 secondary on readyFill;
+
+|
+
+| ✗ BLOCKED 3
+      1 secondary bold;  11 muted;
+
+|▌■ api#201 ✗ lint / PR Title Rotate signing keys without invalidating liv…   3h
+      0 accent on focusFill;  11 secondary on focusFill;  29 text bold on focusFill;  77 secondary on focusFill;
+
+| □ web#96  ✗ 3 failing       Split the billing settings page into tabs       4d
+      1 muted;  3 secondary;
+
+| □ web#77  changes requested Migrate billing webhooks                        2d
+      1 muted;  3 secondary;
+
+|
+
+| ○ WAITING ON REVIEW 2
+      1 secondary bold;  21 muted;
+
+| □ api#190 ◌ checks pending  Cache session lookups                           5h
+      1 muted;  3 secondary;
+
+| □ web#85  review required   Trim bundle size                                1d
+      1 muted;  3 secondary;
+
+|
+
+| ◇ DRAFT 1
+      1 secondary bold;  9 muted;
+
+| □ web#92                    Add invoice filters                             5d
+      1 muted;  3 secondary;
+
+|
+
+|
+
+|
+
+|
+
+|
+
+| ↑↓ move  space select  c copy 2 URLs  esc clear  o open  r refresh  ? help
+      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  39 secondary bold;  43 muted;  50 secondary bold;  52 muted;  58 secondary bold;  60 muted;  69 secondary bold;  71 muted;

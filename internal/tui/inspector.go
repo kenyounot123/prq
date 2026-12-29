@@ -2,16 +2,11 @@ package tui
 
 import (
 	"fmt"
-	"image/color"
 	"strings"
 
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kenyounot123/prq/internal/app"
 )
-
-var inspectorPanelColor = lipgloss.Color("#161A24")
-var inspectorTileColor = lipgloss.Color("#1C2231")
 
 func (m Model) inspectorWide() bool {
 	return m.contentWidth() >= inspectorMinContentWidth
@@ -30,11 +25,11 @@ func (m Model) detailsVisible() bool {
 }
 
 func (m Model) railVisible() bool {
-	return m.detailsVisible() && m.inspectorWide()
+	return len(m.pullRequests) > 0 && m.detailsVisible() && m.inspectorWide()
 }
 
 func (m Model) detailPageVisible() bool {
-	return m.detailsVisible() && !m.inspectorWide()
+	return len(m.pullRequests) > 0 && m.detailsVisible() && !m.inspectorWide()
 }
 
 func (m Model) listWidth() int {
@@ -44,153 +39,164 @@ func (m Model) listWidth() int {
 	return m.contentWidth()
 }
 
-func (m Model) renderDetailPage(width, height int) []string {
-	return m.renderInspector(width, height)
-}
-
 // renderInspector draws the selected PR's review, checks and failing-check
 // names inside a small card. At wide widths it is the right rail; at narrow
 // widths the same card is the on-demand detail page.
 func (m Model) renderInspector(width, height int) []string {
+	t := m.theme()
 	innerWidth := max(1, width-4)
-	content := m.inspectorContent(innerWidth)
-
-	framed := make([]string, 0, len(content)+2)
-	framed = append(framed, fg(ruleColor).Render("╭"+strings.Repeat("─", max(0, width-2))+"╮"))
-	panel := lipgloss.NewStyle().Background(inspectorPanelColor)
-	for _, line := range content {
-		line = padTo(truncateDisplayLine(line, innerWidth), innerWidth)
-		framed = append(framed, fg(ruleColor).Render("│")+" "+panel.Render(line)+" "+fg(ruleColor).Render("│"))
+	card, border := surface{}, surface{}.ink(t.rule)
+	edge, side := strings.Repeat("─", max(0, width-2)), border.Render("│")
+	framed := []string{border.Render("╭" + edge + "╮")}
+	for _, line := range m.inspectorContent(card, innerWidth, height-2) {
+		line = ansi.Truncate(line, innerWidth, "…")
+		framed = append(framed, side+card.blank(1)+line+card.blank(innerWidth-ansi.StringWidth(line)+1)+side)
 	}
-	framed = append(framed, fg(ruleColor).Render("╰"+strings.Repeat("─", max(0, width-2))+"╯"))
-	return fitLines(framed, width, height)
+	return fitLines(append(framed, border.Render("╰"+edge+"╯")), width, height)
 }
 
-func (m Model) inspectorContent(width int) []string {
-	if width <= 0 {
-		return nil
-	}
+func (m Model) inspectorContent(card surface, width, height int) []string {
+	t := m.theme()
+	caption := card.ink(t.muted).Render
 	pullRequest, ok := m.selectedPullRequest()
 	if !ok {
 		return []string{
-			fg(mutedColor).Render("INSPECTOR"),
+			caption("INSPECTOR"),
 			"",
-			fg(secondaryColor).Render("No pull request selected."),
+			card.ink(t.secondary).Render("No pull request selected."),
 		}
 	}
 
-	presentation := presentationOf(app.StatusGroupOf(pullRequest))
+	group := app.StatusGroupOf(pullRequest)
+	presentation := presentationOf(group)
+	captionGap := width - ansi.StringWidth("INSPECTOR"+"selected PR")
 	lines := []string{
-		justify(fg(mutedColor).Render("INSPECTOR"), fg(mutedColor).Render("selected PR"), width),
+		caption("INSPECTOR" + spaces(max(2, captionGap)) + "selected PR"),
 		"",
-		bold(accentColor).Render(truncateDisplayLine(pullRequestLabel(pullRequest), width)) +
-			"  " + fg(presentation.color).Render(strings.ToLower(presentation.glyph+" "+presentation.label)),
+		card.bold(t.accent).Render(truncateDisplayLine(pullRequestLabel(pullRequest), width)) +
+			card.ink(m.reasonColor(group)).Render("  "+strings.ToLower(presentation.glyph+" "+presentation.label)),
 	}
-
 	title := oneLine(sanitizeTerminalText(pullRequest.Title, false))
 	for _, line := range wrapText(title, width) {
-		lines = append(lines, fg(textColor).Render(line))
+		lines = append(lines, card.ink(t.text).Render(line))
 	}
 	lines = append(lines, "")
+	lines = append(lines, m.inspectorTiles(card, width, pullRequest)...)
+	lines = append(lines, "", caption("FAILING CHECKS"))
 
-	reviewValue, reviewColor := reviewInspectorValue(pullRequest)
-	checksLabel, checksValue, checksValueColor := checksInspectorValue(pullRequest)
-	labelLine, valueLine := inspectorTiles(width, reviewValue, reviewColor, checksLabel, checksValue, checksValueColor, pullRequest.Checks == app.ChecksFailing)
-	lines = append(lines, labelLine, valueLine, "")
-
-	lines = append(lines, fg(mutedColor).Render("FAILING CHECKS"))
-	failing := sanitizedCheckNames(pullRequest.FailingChecks)
-	if len(failing) == 0 {
-		if pullRequest.Checks == app.ChecksFailing {
-			lines = append(lines, fg(errorColor).Render("✗ names unavailable"))
-		} else {
-			lines = append(lines, fg(secondaryColor).Render("✓ none"))
-		}
-	} else {
-		for _, line := range wrapText(strings.Join(failing, ", "), width) {
-			lines = append(lines, fg(errorColor).Render("✗ "+line))
-			if len(lines) > 12 {
-				break
-			}
-		}
+	footer := []string{
+		"",
+		card.ink(t.rule).Render(strings.Repeat("─", width)),
+		"",
+		binding{"o", "open on GitHub"}.render(t, card),
 	}
-	lines = append(lines, "", fg(ruleColor).Render(strings.Repeat("─", width)), "")
-	lines = append(lines, bold(textColor).Render("o")+" "+fg(secondaryColor).Render("open on GitHub"))
+	failing := card.ink(m.reasonColor(app.StatusBlocked))
+	names := sanitizedCheckNames(pullRequest.FailingChecks)
+	switch {
+	case len(names) > 0:
+		for _, line := range failingCheckLines(names, width, height-len(lines)-len(footer)) {
+			lines = append(lines, failing.Render(line))
+		}
+	case pullRequest.Checks == app.ChecksFailing:
+		lines = append(lines, failing.Render("✗ names unavailable"))
+	default:
+		lines = append(lines, card.ink(t.secondary).Render("✓ none"))
+	}
+	return append(lines, footer...)
+}
+
+func failingCheckLines(names []string, width, height int) []string {
+	const mark, indent, hiddenCountHeight = "✗ ", "  ", 1
+	if height <= hiddenCountHeight && len(names) > 1 {
+		return []string{fmt.Sprintf("%s%d failing", mark, len(names))}
+	}
+	height = max(1, height)
+	var lines []string
+	for index, name := range names {
+		var block []string
+		for part, line := range wrapText(name, max(1, width-len(indent))) {
+			prefix := indent
+			if part == 0 {
+				prefix = mark
+			}
+			block = append(block, prefix+line)
+		}
+		room := height - len(lines)
+		if index < len(names)-1 {
+			room -= hiddenCountHeight
+		}
+		if len(block) <= room {
+			lines = append(lines, block...)
+			continue
+		}
+		if index == 0 {
+			lines = append(lines, truncateDisplayLine(mark+name, width))
+			index++
+		}
+		if hidden := len(names) - index; hidden > 0 && len(lines) < height {
+			lines = append(lines, fmt.Sprintf("%s+%d more", indent, hidden))
+		}
+		break
+	}
 	return lines
 }
 
-func reviewInspectorValue(pullRequest app.PullRequest) (string, color.Color) {
+func reviewInspectorValue(pullRequest app.PullRequest) (string, app.StatusGroup) {
 	switch pullRequest.Review {
 	case app.ReviewApproved:
-		return "✓ approved", greenColor
+		return "✓ approved", app.StatusReady
 	case app.ReviewChangesRequested:
-		return "changes requested", errorColor
+		return "changes requested", app.StatusBlocked
 	case app.ReviewRequired:
-		return "○ required", amberColor
+		return "○ required", app.StatusWaiting
 	case app.ReviewNone:
-		return "no review needed", secondaryColor
+		return "no review needed", app.StatusReady
 	default:
-		return "unknown", mutedColor
+		return "unknown", app.StatusWaiting
 	}
 }
 
-func checksInspectorValue(pullRequest app.PullRequest) (label, value string, valueColor color.Color) {
+func checksInspectorValue(pullRequest app.PullRequest) (label, value string, group app.StatusGroup) {
 	switch pullRequest.Checks {
 	case app.ChecksPassing:
-		return "CHECKS", "✓ passing", greenColor
+		return "CHECKS", "✓ passing", app.StatusReady
 	case app.ChecksFailing:
 		names := sanitizedCheckNames(pullRequest.FailingChecks)
 		switch {
 		case len(names) > 0 && pullRequest.ChecksTotal > 0:
-			return "CHECKS ✗", fmt.Sprintf("%d of %d failing", len(names), pullRequest.ChecksTotal), errorColor
+			return "CHECKS ✗", fmt.Sprintf("%d of %d failing", len(names), pullRequest.ChecksTotal), app.StatusBlocked
 		case len(names) > 0:
-			return "CHECKS ✗", fmt.Sprintf("%d failing", len(names)), errorColor
+			return "CHECKS ✗", fmt.Sprintf("%d failing", len(names)), app.StatusBlocked
 		default:
-			return "CHECKS ✗", "failing", errorColor
+			return "CHECKS ✗", "failing", app.StatusBlocked
 		}
 	case app.ChecksPending:
-		return "CHECKS", "◌ pending", amberColor
+		return "CHECKS", "◌ pending", app.StatusWaiting
 	case app.ChecksNone:
-		return "CHECKS", "none", mutedColor
+		return "CHECKS", "none", app.StatusReady
 	default:
-		return "CHECKS", "unknown", mutedColor
+		return "CHECKS", "unknown", app.StatusWaiting
 	}
 }
 
-// inspectorTiles renders the two small state tiles side by side. It returns
-// two already-styled lines of exactly width columns.
-func inspectorTiles(width int, review string, reviewColor color.Color, checksLabel, checks string, checksColor color.Color, checksFailing bool) (string, string) {
+func (m Model) inspectorTiles(card surface, width int, pullRequest app.PullRequest) []string {
+	t := m.theme()
+	review, reviewGroup := reviewInspectorValue(pullRequest)
+	checksLabel, checks, checksGroup := checksInspectorValue(pullRequest)
+	label, reviewStyle, checksStyle := card.ink(t.muted), card.ink(m.reasonColor(reviewGroup)), card.ink(m.reasonColor(checksGroup))
 	if width < 20 {
-		labelLine := fg(mutedColor).Render("REVIEW") + " " + fg(reviewColor).Render(review)
-		valueLine := fg(mutedColor).Render("CHECKS") + " " + fg(checksColor).Render(checks)
-		return truncateStyled(labelLine, width), truncateStyled(valueLine, width)
+		return []string{
+			label.Render("REVIEW ") + reviewStyle.Render(review),
+			label.Render("CHECKS ") + checksStyle.Render(checks),
+		}
 	}
 	leftWidth := (width + 1) / 2
 	rightWidth := width - leftWidth - 1
-	if rightWidth < 8 {
-		rightWidth = max(0, width-leftWidth-1)
+	left := func(text string) string { return padTo(truncateDisplayLine(text, leftWidth), leftWidth+1) }
+	return []string{
+		label.Render(left("REVIEW") + truncateDisplayLine(checksLabel, rightWidth)),
+		reviewStyle.Render(left(review)) + checksStyle.Render(truncateDisplayLine(checks, rightWidth)),
 	}
-
-	background := lipgloss.NewStyle().Background(inspectorTileColor)
-	leftLabel := background.Foreground(mutedColor).Render(padTo("REVIEW", leftWidth))
-	labelColor := mutedColor
-	if checksFailing {
-		labelColor = errorColor
-	}
-	rightLabel := background.Foreground(labelColor).Render(padTo(checksLabel, rightWidth))
-	labelLine := leftLabel + " " + rightLabel
-
-	leftValue := background.Foreground(reviewColor).Render(padTo(truncateDisplayLine(review, leftWidth), leftWidth))
-	rightValue := background.Foreground(checksColor).Render(padTo(truncateDisplayLine(checks, rightWidth), rightWidth))
-	valueLine := leftValue + " " + rightValue
-	return labelLine, valueLine
-}
-
-func truncateStyled(line string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-	return padTo(truncateDisplayLine(line, width), width)
 }
 
 func wrapText(text string, width int) []string {
