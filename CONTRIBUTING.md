@@ -43,6 +43,47 @@ CI also runs the test suite with the race detector:
 go test -race ./...
 ```
 
+## Change how the dashboard looks
+
+After an intended visual change, update the text and color golden files and
+check their diff:
+
+```bash
+UPDATE_GOLDEN=1 go test ./internal/tui
+```
+
+The README screenshots use invented pull requests from `internal/demo`.
+Regenerate them with [freeze](https://github.com/charmbracelet/freeze)
+installed:
+
+```bash
+./scripts/screenshots.sh
+```
+
+To view one screen in your terminal, pass a scenario name, a width, a height, and
+`dark` or `light`:
+
+```bash
+go run ./internal/demo/preview focus-ready 100 20 dark
+```
+
+### Glance check
+
+To test whether the dashboard answers its question at a glance, hand the
+keyboard to someone who has never seen PRQ and run:
+
+```bash
+go run ./internal/demo/glance
+```
+
+It asks "Which pull request can you merge?" about five screens of invented pull
+requests, in a terminal at least 80 columns by 24 rows. Say nothing about
+colors, groups, or keys beforehand. It times each screen until they press Enter,
+then checks the number they type. A good result is five right answers, a first
+look under 10 seconds, and a median under 3. Those limits are a starting point,
+not a standard. A wrong answer matters more than a slow one: ask what they
+looked at.
+
 ## Open a pull request
 
 Describe the user-visible result and the tests you ran. Call out any change
