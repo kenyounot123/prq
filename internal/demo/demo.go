@@ -33,6 +33,7 @@ func Scenarios() []Scenario {
 		{Name: "focus-checked", Pulls: base, Cached: true, Keys: []string{"space", "down", "down", "down", "space"}},
 		{Name: "checked-one", Pulls: base, Cached: true, Keys: []string{"space"}},
 		{Name: "long-checks", Pulls: base, Cached: true, Keys: []string{"down", "down", "down", "down"}},
+		{Name: "inspector", Pulls: base, Cached: true, Keys: []string{"down", "down", "down", "down", "d"}},
 		{Name: "many", Pulls: ManyPullRequests(36), Cached: true},
 		{Name: "many-scrolled", Pulls: ManyPullRequests(36), Cached: true, Keys: repeat("down", 22)},
 		{Name: "many-bottom", Pulls: ManyPullRequests(36), Cached: true, Keys: repeat("down", 35)},
