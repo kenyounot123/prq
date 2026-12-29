@@ -2,85 +2,81 @@ package tui
 
 import (
 	"fmt"
-	"image/color"
 	"slices"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kenyounot123/prq/internal/app"
 )
-
-func fg(c color.Color) lipgloss.Style {
-	return lipgloss.NewStyle().Foreground(c)
-}
-
-func bold(c color.Color) lipgloss.Style {
-	return lipgloss.NewStyle().Bold(true).Foreground(c)
-}
 
 func (m Model) View() tea.View {
 	view := tea.NewView(m.render())
 	view.AltScreen = true
 	view.WindowTitle = "prq"
+	view.ReportFocus = true
 	return view
 }
 
 func (m Model) render() string {
 	width := m.contentWidth()
-	lines := []string{m.renderHeader(width), strings.Repeat(" ", width)}
+	leftMargin := (m.width - width) / 2
+	left, right := spaces(leftMargin), spaces(m.width-width-leftMargin)
+	lines := []string{left + m.renderHeader(width) + right, left + m.renderNotice(width) + right}
 	bodyHeight := m.bodyHeight()
 	switch {
 	case m.detailPageVisible():
-		lines = append(lines, m.renderDetailPage(width, bodyHeight)...)
+		for _, line := range m.renderInspector(width, bodyHeight) {
+			lines = append(lines, left+line+right)
+		}
 	case m.railVisible():
-		left := m.renderListPane(m.listWidth(), bodyHeight)
-		right := m.renderInspector(inspectorWidth, bodyHeight)
-		for index := range left {
-			lines = append(lines, left[index]+strings.Repeat(" ", inspectorGap)+right[index])
+		inspector := m.renderInspector(inspectorWidth, bodyHeight)
+		for index, line := range m.renderListPane(listPane{margin: leftMargin, width: m.listWidth(), trailing: 1}, bodyHeight) {
+			lines = append(lines, line+spaces(inspectorGap-1)+inspector[index]+right)
 		}
 	default:
-		lines = append(lines, m.renderListPane(width, bodyHeight)...)
+		lines = append(lines, m.renderListPane(listPane{margin: leftMargin, width: width, trailing: len(right)}, bodyHeight)...)
 	}
-	lines = append(lines, m.footerLines()...)
+	for _, line := range m.footerLines() {
+		lines = append(lines, left+line+right)
+	}
 	if m.height > 0 && len(lines) > m.height {
 		lines = lines[len(lines)-m.height:]
-	}
-
-	leftMargin := (m.width - width) / 2
-	rightMargin := m.width - width - leftMargin
-	for index, line := range lines {
-		lines[index] = strings.Repeat(" ", leftMargin) + line + strings.Repeat(" ", rightMargin)
 	}
 	return strings.Join(lines, "\n")
 }
 
 func (m Model) renderHeader(width int) string {
+	t, page := m.theme(), surface{}
 	counts := m.groupIndexes()
 
-	right := fg(mutedColor).Render(m.syncText())
+	syncColor := t.muted
+	if m.stale {
+		syncColor = t.waiting
+	}
+	right := page.ink(syncColor).Render(m.syncText())
 	if len(m.checked) > 0 {
-		right = bold(accentColor).Render(fmt.Sprintf("%d picked", len(m.checked))) + "  " + right
+		right = page.bold(t.accent).Render(fmt.Sprintf("%d picked", len(m.checked))) + "  " + right
 	}
 	rightWidth := ansi.StringWidth(right)
 	budget := max(0, width-rightWidth-2)
 
 	var groups []app.StatusGroup
 	for _, group := range app.StatusGroups() {
-		if len(counts[group]) > 0 {
+		if len(counts[group]) > 0 || group == app.StatusReady && len(m.pullRequests) > 0 {
 			groups = append(groups, group)
 		}
 	}
+	known := !m.fetchedAt.IsZero()
 	build := func(includeOpen bool, groups []app.StatusGroup) string {
-		left := bold(accentColor).Render("prq")
-		if includeOpen {
-			left += "  " + fg(secondaryColor).Render(fmt.Sprintf("%d open", len(m.pullRequests)))
+		left := page.bold(t.accent).Render("prq")
+		if includeOpen && known {
+			left += "  " + page.ink(t.secondary).Render(fmt.Sprintf("%d open", len(m.pullRequests)))
 		}
 		for _, group := range groups {
 			presentation := presentationOf(group)
-			left += "  " + fg(presentation.color).Render(
+			left += "  " + page.ink(m.headerCountColor(group)).Render(
 				fmt.Sprintf("%s %d %s", presentation.glyph, len(counts[group]), presentation.shortLabel),
 			)
 		}
@@ -96,6 +92,24 @@ func (m Model) renderHeader(width int) string {
 		left = build(false, groups)
 	}
 	return justify(left, right, width)
+}
+
+func (m Model) renderNotice(width int) string {
+	notice, ok := m.notice()
+	if !ok {
+		return spaces(width)
+	}
+	return padLeftTo(ansi.Truncate(notice.render(m.theme()), width, "…"), width)
+}
+
+func (m Model) notice() (statusLine, bool) {
+	switch {
+	case m.refreshErr != nil && m.stale:
+		return statusLine{text: "Refresh failed: " + m.refreshErr.Error(), kind: statusError}, true
+	case m.cacheWarning != nil:
+		return statusLine{text: "Warning: " + m.cacheWarning.Error(), kind: statusWarning}, true
+	}
+	return statusLine{}, false
 }
 
 func (m Model) syncText() string {
@@ -141,23 +155,28 @@ func (b binding) width() int {
 	return ansi.StringWidth(b.key) + 1 + ansi.StringWidth(b.desc)
 }
 
-func (b binding) render() string {
-	return bold(textColor).Render(b.key) + " " + fg(secondaryColor).Render(b.desc)
+func (b binding) render(t theme, on surface) string {
+	return on.bold(t.secondary).Render(b.key) + on.ink(t.muted).Render(" "+b.desc)
 }
 
 func (m Model) copyBinding() binding {
 	if len(m.checked) > 0 {
-		return binding{"c", fmt.Sprintf("copy %d URLs", len(m.checked))}
+		return binding{"c", "copy " + countOf(len(m.checked), "URL")}
 	}
 	return binding{"c", "copy url"}
 }
 
 func (m Model) footerLines() []string {
+	t, page := m.theme(), surface{}
 	width := m.contentWidth()
-	status, hasStatus := m.currentStatus()
+	hasStatus := m.status.text != ""
 	statusText := ""
 	if hasStatus {
-		statusText = status.render()
+		statusText = m.status.render(t)
+	}
+
+	if len(m.pullRequests) == 0 {
+		return []string{justifyStatus(renderBindings(t, m.blankLaneBindings()), statusText, width)}
 	}
 
 	if !m.showHelp {
@@ -178,20 +197,17 @@ func (m Model) footerLines() []string {
 
 		right := statusText
 		if right == "" && len(m.checked) > 0 && width >= 100 {
-			right = fg(mutedColor).Render("selection survives refresh")
-		}
-		if right == "" && m.railVisible() {
-			right = fg(mutedColor).Render("the card follows the highlight")
+			right = page.ink(t.muted).Render("selection survives refresh")
 		}
 		room := width
 		if right != "" {
 			room = max(0, width-ansi.StringWidth(right)-2)
 		}
-		left := renderBindings(fitLastBinding(bindings, room))
+		left := renderBindings(t, fitLastBinding(bindings, room))
 		return []string{justifyStatus(left, right, width)}
 	}
 
-	lines := wrapBindings([]binding{
+	lines := wrapBindings(t, []binding{
 		{"↑↓", "move"},
 		{"space", "select"},
 		{"a", "select all"},
@@ -211,6 +227,14 @@ func (m Model) footerLines() []string {
 		lines = append(lines, justifyStatus("", statusText, width))
 	}
 	return lines
+}
+
+func (m Model) blankLaneBindings() []binding {
+	bindings := []binding{{"q", "quit"}}
+	if m.refreshing {
+		return bindings
+	}
+	return append([]binding{{"r", "refresh"}}, bindings...)
 }
 
 // fitLastBinding keeps the help key visible while dropping less important
@@ -249,21 +273,21 @@ func justifyStatus(left, status string, width int) string {
 	return left + strings.Repeat(" ", gap) + status
 }
 
-func renderBindings(bindings []binding) string {
+func renderBindings(t theme, bindings []binding) string {
 	rendered := make([]string, len(bindings))
 	for index, b := range bindings {
-		rendered[index] = b.render()
+		rendered[index] = b.render(t, surface{})
 	}
 	return strings.Join(rendered, "  ")
 }
 
-func wrapBindings(bindings []binding, width int) []string {
+func wrapBindings(t theme, bindings []binding, width int) []string {
 	var lines []string
 	var current []binding
 	currentWidth := 0
 	flush := func() {
 		if len(current) > 0 {
-			lines = append(lines, renderBindings(current))
+			lines = append(lines, renderBindings(t, current))
 		}
 		current, currentWidth = nil, 0
 	}
@@ -281,28 +305,16 @@ func wrapBindings(bindings []binding, width int) []string {
 	return lines
 }
 
-func (s statusLine) render() string {
+func (s statusLine) render(t theme) string {
 	text := sanitizeTerminalText(s.text, false)
 	switch s.kind {
 	case statusSuccess:
-		return fg(greenColor).Render(oneLine("✓ " + text))
+		return surface{}.ink(t.ready).Render(oneLine("✓ " + text))
 	case statusWarning:
-		return fg(amberColor).Render(oneLine(text))
+		return surface{}.ink(t.waiting).Render(oneLine(text))
 	default:
-		return fg(errorColor).Render(oneLine(text))
+		return surface{}.ink(t.blocked).Render(oneLine(text))
 	}
-}
-
-func (m Model) currentStatus() (statusLine, bool) {
-	switch {
-	case m.status.text != "":
-		return m.status, true
-	case m.refreshErr != nil && m.stale:
-		return statusLine{text: "Refresh failed: " + m.refreshErr.Error(), kind: statusError}, true
-	case m.cacheWarning != nil:
-		return statusLine{text: "Warning: " + m.cacheWarning.Error(), kind: statusWarning}, true
-	}
-	return statusLine{}, false
 }
 
 func (m Model) now() time.Time {
@@ -313,6 +325,15 @@ func (m Model) now() time.Time {
 		return m.fetchedAt
 	}
 	return time.Time{}
+}
+
+func spaces(count int) string { return strings.Repeat(" ", max(0, count)) }
+
+func countOf(count int, noun string) string {
+	if count == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", count, noun)
 }
 
 func padTo(value string, width int) string {

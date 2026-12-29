@@ -45,6 +45,10 @@ func footerText(model Model) string {
 	return ansi.Strip(strings.Join(model.footerLines(), "\n"))
 }
 
+func noticeText(model Model) string {
+	return ansi.Strip(model.renderNotice(model.contentWidth()))
+}
+
 func lineContaining(render, needle string) int {
 	for index, line := range strings.Split(render, "\n") {
 		if strings.Contains(line, needle) {

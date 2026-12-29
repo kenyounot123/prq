@@ -1,0 +1,80 @@
+text      #1b1f29
+secondary #4a505e
+muted     #5b6375
+accent    #5e2abc
+ready     #197037
+blocked   #750524
+waiting   #6a440b
+onReady   #f7fef8
+focusFill #e8e5fb
+panelFill #eef0f6
+readyFill #d5f5de
+rule      #9fa4b2
+
+| prq  9 open  ● 3 ready  ✗ 3 blocked  ○ 2 waiting  ◇ 1 draft                                                                            2 picked  synced 8m ago
+      1 accent bold;  6 secondary;  14 ready;  25 secondary;  136 accent bold;  146 muted;
+
+|
+
+| ● READY TO MERGE 3                                                                                                       ╭───────────────────────────────────╮
+      0 on ready;  1 onReady bold on ready;  20 on readyFill;  122 rule;
+
+| ■ api#184 ✓ approved        Fix session refresh                                                                     10d  │ INSPECTOR             selected PR │
+      0 on readyFill;  1 accent on readyFill;  11 ready on readyFill;  29 text on readyFill;  117 secondary on readyFill;  122 rule;  124 muted;  158 rule;
+
+| □ web#103 no review needed  Bump the date picker to 4.2                                                              2d  │                                   │
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  118 secondary on readyFill;  122 rule;
+
+| □ api#177 ✓ approved        Return 409 when an invoice is already paid                                               6d  │ api#201  ✗ blocked                │
+      0 on readyFill;  1 muted on readyFill;  3 secondary on readyFill;  11 ready on readyFill;  29 text on readyFill;  118 secondary on readyFill;  122 rule;  124 accent bold;  133 secondary;  158 rule;
+
+|                                                                                                                          │ Rotate signing keys without       │
+      122 rule;  124 text;  158 rule;
+
+| ✗ BLOCKED 3                                                                                                              │ invalidating live sessions or the │
+      1 secondary bold;  11 muted;  122 rule;  124 text;  158 rule;
+
+|▌■ api#201 ✗ lint / PR Title Rotate signing keys without invalidating live sessions or the refresh token cache        3h  │ refresh token cache               │
+      0 accent on focusFill;  11 secondary on focusFill;  29 text bold on focusFill;  118 secondary on focusFill;  122 rule;  124 text;  158 rule;
+
+| □ web#96  ✗ 3 failing       Split the billing settings page into tabs                                                4d  │                                   │
+      1 muted;  3 secondary;  122 rule;
+
+| □ web#77  changes requested Migrate billing webhooks                                                                 2d  │ REVIEW            CHECKS ✗        │
+      1 muted;  3 secondary;  122 rule;  124 muted;  158 rule;
+
+|                                                                                                                          │ ○ required        1 of 22 failing │
+      122 rule;  124 secondary;  158 rule;
+
+| ○ WAITING ON REVIEW 2                                                                                                    │                                   │
+      1 secondary bold;  21 muted;  122 rule;
+
+| □ api#190 ◌ checks pending  Cache session lookups                                                                    5h  │ FAILING CHECKS                    │
+      1 muted;  3 secondary;  122 rule;  124 muted;  158 rule;
+
+| □ web#85  review required   Trim bundle size                                                                         1d  │ ✗ lint / PR Title                 │
+      1 muted;  3 secondary;  122 rule;  124 secondary;  158 rule;
+
+|                                                                                                                          │                                   │
+      122 rule;
+
+| ◇ DRAFT 1                                                                                                                │ ───────────────────────────────── │
+      1 secondary bold;  9 muted;  122 rule;
+
+| □ web#92                    Add invoice filters                                                                      5d  │                                   │
+      1 muted;  3 secondary;  122 rule;
+
+|                                                                                                                          │ o open on GitHub                  │
+      122 rule;  124 secondary bold;  126 muted;  158 rule;
+
+|                                                                                                                          ╰───────────────────────────────────╯
+      122 rule;
+
+|
+
+|
+
+|
+
+| ↑↓ move  space select  c copy 2 URLs  esc clear  o open  r refresh  d details  ? help                                               selection survives refresh
+      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  39 secondary bold;  43 muted;  50 secondary bold;  52 muted;  58 secondary bold;  60 muted;  69 secondary bold;  71 muted;  80 secondary bold;  82 muted;

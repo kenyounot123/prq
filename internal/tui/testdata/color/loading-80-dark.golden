@@ -1,0 +1,63 @@
+text      #e9ebf1
+secondary #b3bacb
+muted     #969eb2
+accent    #a992ff
+ready     #89f2ab
+blocked   #f3798b
+waiting   #e9b35e
+onReady   #092012
+focusFill #362f52
+panelFill #1b1f2a
+readyFill #132c20
+rule      #515869
+
+| prq                                                                   syncing…
+      1 accent bold;  71 muted;
+
+|
+
+| ◌ Loading pull requests…
+      0 on panelFill;  1 text bold on panelFill;
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+| q quit
+      1 secondary bold;  3 muted;

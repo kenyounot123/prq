@@ -62,25 +62,26 @@ type actionDoneMsg struct {
 }
 
 type Model struct {
-	ctx          context.Context
-	selection    app.Selection
-	pullRequests []app.PullRequest
-	fetchedAt    time.Time
-	loading      bool
-	refreshing   bool
-	stale        bool
-	refreshErr   error
-	cacheWarning error
-	selected     int
-	checked      map[string]bool
-	width        int
-	height       int
-	showHelp     bool
-	status       statusLine
-	details      detailsMode
-	scrollTop    int
-	generation   uint64
-	deps         Dependencies
+	ctx             context.Context
+	selection       app.Selection
+	pullRequests    []app.PullRequest
+	fetchedAt       time.Time
+	loading         bool
+	refreshing      bool
+	stale           bool
+	refreshErr      error
+	cacheWarning    error
+	selected        int
+	checked         map[string]bool
+	width           int
+	height          int
+	showHelp        bool
+	status          statusLine
+	details         detailsMode
+	scroll          listScroll
+	generation      uint64
+	deps            Dependencies
+	lightBackground bool
 }
 
 func NewModel(

@@ -1,0 +1,64 @@
+text      #e9ebf1
+secondary #b3bacb
+muted     #969eb2
+accent    #a992ff
+ready     #89f2ab
+blocked   #f3798b
+waiting   #e9b35e
+onReady   #092012
+focusFill #362f52
+panelFill #1b1f2a
+readyFill #132c20
+rule      #515869
+
+| prq                                                               never synced
+      1 accent bold;  67 muted;
+
+|
+
+| ✗ Refresh failed: network unavailable
+      0 on panelFill;  1 blocked bold on panelFill;
+
+|   Press r to retry or q to quit.
+      0 on panelFill;  3 text on panelFill;
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+|
+
+| r refresh  q quit
+      1 secondary bold;  3 muted;  12 secondary bold;  14 muted;
