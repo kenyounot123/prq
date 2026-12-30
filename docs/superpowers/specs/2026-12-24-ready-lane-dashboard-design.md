@@ -56,7 +56,7 @@ There is no separate tray.
 | `Space` | Check or uncheck the highlighted pull request |
 | `a` | Check all pull requests |
 | `Esc` | Clear all checkboxes |
-| `o` | Open the highlighted pull request |
+| `o` | Open the picked pull requests, or the highlighted one when nothing is picked |
 | `c` | Copy checked URLs, or the highlighted URL when none are checked |
 | `C` | Copy all pull request URLs |
 | `r` | Refresh |

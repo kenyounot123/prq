@@ -84,11 +84,13 @@ func (m Model) inspectorContent(card surface, width, height int) []string {
 	lines = append(lines, m.inspectorTiles(card, width, pullRequest)...)
 	lines = append(lines, "", caption("FAILING CHECKS"))
 
+	open := m.openBinding()
+	open.desc += " on GitHub"
 	footer := []string{
 		"",
 		card.ink(t.rule).Render(strings.Repeat("─", width)),
 		"",
-		binding{"o", "open on GitHub"}.render(t, card),
+		open.render(t, card),
 	}
 	failing := card.ink(m.reasonColor(app.StatusBlocked))
 	names := sanitizedCheckNames(pullRequest.FailingChecks)
