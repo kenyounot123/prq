@@ -131,12 +131,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		case "c":
 			if len(m.checked) > 0 {
-				var checked []app.PullRequest
-				for _, pullRequest := range m.groupedPullRequests() {
-					if m.checked[pullRequest.ID] {
-						checked = append(checked, pullRequest)
-					}
-				}
+				checked := m.checkedPullRequests()
 				success := fmt.Sprintf("Copied %s.", countOf(len(checked), "PR"))
 				return m, m.copyCmd(app.FormatSlackList(checked), success)
 			}
@@ -147,12 +142,17 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			}
 			return m, m.copyCmd(pullRequest.URL, "Copied pull request URL.")
 		case "o":
+			if len(m.checked) > 0 {
+				checked := m.checkedPullRequests()
+				success := fmt.Sprintf("Opened %s.", countOf(len(checked), "PR"))
+				return m, m.openCmd(checked, success)
+			}
 			pullRequest, ok := m.selectedPullRequest()
 			if !ok {
 				m.status = noPullRequestSelected
 				return m, nil
 			}
-			return m, m.openCmd(pullRequest.URL)
+			return m, m.openCmd([]app.PullRequest{pullRequest}, "Opened pull request.")
 		}
 
 		switch msg.String() {
@@ -173,6 +173,16 @@ func (m Model) selectedPullRequest() (app.PullRequest, bool) {
 		return app.PullRequest{}, false
 	}
 	return m.pullRequests[rows[m.selected].pullRequestIndex], true
+}
+
+func (m Model) checkedPullRequests() []app.PullRequest {
+	var checked []app.PullRequest
+	for _, pullRequest := range m.groupedPullRequests() {
+		if m.checked[pullRequest.ID] {
+			checked = append(checked, pullRequest)
+		}
+	}
+	return checked
 }
 
 func (m Model) refreshCmd() tea.Cmd {
@@ -204,7 +214,7 @@ func (m Model) copyCmd(text, success string) tea.Cmd {
 	}
 }
 
-func (m Model) openCmd(rawURL string) tea.Cmd {
+func (m Model) openCmd(pullRequests []app.PullRequest, success string) tea.Cmd {
 	return func() tea.Msg {
 		if m.deps.Open == nil {
 			return actionDoneMsg{
@@ -213,11 +223,24 @@ func (m Model) openCmd(rawURL string) tea.Cmd {
 				err:        fmt.Errorf("browser dependency is unavailable"),
 			}
 		}
-		err := m.deps.Open(m.ctx, rawURL)
+		var firstErr error
+		failed := 0
+		for _, pullRequest := range pullRequests {
+			if err := m.deps.Open(m.ctx, pullRequest.URL); err != nil {
+				failed++
+				if firstErr == nil {
+					firstErr = err
+				}
+			}
+		}
+		err := firstErr
+		if failed > 0 && len(pullRequests) > 1 {
+			err = fmt.Errorf("%d of %d PRs: %w", failed, len(pullRequests), firstErr)
+		}
 		return actionDoneMsg{
 			generation: m.generation,
 			action:     "Open",
-			success:    "Opened pull request.",
+			success:    success,
 			err:        err,
 		}
 	}

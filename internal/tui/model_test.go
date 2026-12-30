@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -357,7 +358,6 @@ func TestActionOpenSelectedURL(t *testing.T) {
 		deps,
 	)
 	model = selectPullRequest(t, model, "PR_two")
-	model.checked[first.ID] = true
 
 	next, cmd := model.Update(tea.KeyPressMsg(tea.Key{Text: "o", Code: 'o'}))
 	if cmd == nil {
@@ -882,6 +882,52 @@ func TestCheckedCopyUsesGroupedOrderAndKeepsSelection(t *testing.T) {
 	next, _ = next.Update(cmd())
 	if copied != pullRequestByID(t, model, "PR_web_85").URL || next.(Model).status.text != "Copied 1 PR." {
 		t.Fatalf("single checked copy = %q, status %q", copied, next.(Model).status.text)
+	}
+}
+
+func TestCheckedOpenOpensEveryCheckedPRInGroupedOrder(t *testing.T) {
+	space := tea.KeyPressMsg(tea.Key{Code: tea.KeySpace, Text: " "})
+	openErr := errors.New("no browser")
+	blocked, waiting := "https://github.com/acme/api/pull/201", "https://github.com/acme/web/pull/85"
+	tests := []struct {
+		name       string
+		check      []string
+		failURL    string
+		wantOpened []string
+		wantStatus string
+	}{
+		{"several", []string{"PR_web_85", "PR_api_201"}, "", []string{blocked, waiting}, "Opened 2 PRs."},
+		{"one", []string{"PR_web_85"}, "", []string{waiting}, "Opened 1 PR."},
+		{"continues past a failure", []string{"PR_web_85", "PR_api_201"}, blocked, []string{blocked, waiting}, "Open failed: 1 of 2 PRs: no browser"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			model := renderTestModel()
+			for _, id := range tt.check {
+				model = selectPullRequest(t, model, id)
+				model = updateModel(t, model, space)
+			}
+			model = selectPullRequest(t, model, "PR_api_184")
+			var opened []string
+			model.deps.Open = func(_ context.Context, rawURL string) error {
+				opened = append(opened, rawURL)
+				if rawURL == tt.failURL {
+					return openErr
+				}
+				return nil
+			}
+			next, cmd := model.Update(tea.KeyPressMsg(tea.Key{Text: "o", Code: 'o'}))
+			if cmd == nil {
+				t.Fatal("checked open returned no command")
+			}
+			model = updateModel(t, next.(Model), cmd())
+			if !slices.Equal(opened, tt.wantOpened) {
+				t.Fatalf("opened %q, want %q", opened, tt.wantOpened)
+			}
+			if model.status.text != tt.wantStatus || len(model.checked) != len(tt.check) {
+				t.Fatalf("open result: status %q, checkboxes %#v", model.status.text, model.checked)
+			}
+		})
 	}
 }
 

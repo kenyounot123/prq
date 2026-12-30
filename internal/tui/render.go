@@ -166,6 +166,13 @@ func (m Model) copyBinding() binding {
 	return binding{"c", "copy url"}
 }
 
+func (m Model) openBinding() binding {
+	if len(m.checked) > 0 {
+		return binding{"o", fmt.Sprintf("open %d", len(m.checked))}
+	}
+	return binding{"o", "open"}
+}
+
 func (m Model) footerLines() []string {
 	t, page := m.theme(), surface{}
 	width := m.contentWidth()
@@ -189,7 +196,7 @@ func (m Model) footerLines() []string {
 			bindings = append(bindings, binding{"esc", "clear"})
 		}
 		bindings = append(bindings,
-			binding{"o", "open"},
+			m.openBinding(),
 			binding{"r", "refresh"},
 			binding{"d", "details"},
 			binding{"?", "help"},
@@ -214,7 +221,7 @@ func (m Model) footerLines() []string {
 		{"esc", "clear"},
 		m.copyBinding(),
 		{"C", "copy all URLs"},
-		{"o", "open"},
+		m.openBinding(),
 		{"r", "refresh"},
 		{"d", "details"},
 		{"?", "less"},

@@ -85,7 +85,7 @@ No. prq calls `gh` with a fixed set of read-only queries and refuses everything 
 | <kbd>Space</kbd> | Check or uncheck the highlighted pull request |
 | <kbd>a</kbd> | Check all |
 | <kbd>Esc</kbd> | Clear all checkboxes |
-| <kbd>o</kbd> | Open in the browser |
+| <kbd>o</kbd> | Open checked pull requests in the browser, or the highlighted one when none are checked |
 | <kbd>c</kbd> | Copy checked URLs, or the highlighted one when none are checked |
 | <kbd>C</kbd> | Copy all URLs |
 | <kbd>r</kbd> | Refresh from GitHub |
