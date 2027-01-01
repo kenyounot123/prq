@@ -64,7 +64,7 @@ rule      #515869
 | □ web#92                    Add invoice filters                                                                      5d  │                                   │
       1 muted;  3 secondary;  122 rule;
 
-|                                                                                                                          │ o open 2 on GitHub                │
+|                                                                                                                          │ o open on GitHub                  │
       122 rule;  124 secondary bold;  126 muted;  158 rule;
 
 |                                                                                                                          ╰───────────────────────────────────╯
@@ -76,5 +76,5 @@ rule      #515869
 
 |
 
-| ↑↓ move  space select  c copy 2 URLs  esc clear  o open 2  r refresh  d details  ? help                                             selection survives refresh
-      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  39 secondary bold;  43 muted;  50 secondary bold;  52 muted;  60 secondary bold;  62 muted;  71 secondary bold;  73 muted;  82 secondary bold;  84 muted;
+| ↑↓ move  space select  c copy 2  esc unselect all  o open  O open 2  r refresh  d details  ? help                                   selection survives refresh
+      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  34 secondary bold;  38 muted;  52 secondary bold;  54 muted;  60 secondary bold;  62 muted;  70 secondary bold;  72 muted;  81 secondary bold;  83 muted;  92 secondary bold;  94 muted;

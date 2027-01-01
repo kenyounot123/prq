@@ -916,7 +916,7 @@ func TestCheckedOpenOpensEveryCheckedPRInGroupedOrder(t *testing.T) {
 				}
 				return nil
 			}
-			next, cmd := model.Update(tea.KeyPressMsg(tea.Key{Text: "o", Code: 'o'}))
+			next, cmd := model.Update(tea.KeyPressMsg(tea.Key{Text: "O", Code: 'O'}))
 			if cmd == nil {
 				t.Fatal("checked open returned no command")
 			}
@@ -928,6 +928,37 @@ func TestCheckedOpenOpensEveryCheckedPRInGroupedOrder(t *testing.T) {
 				t.Fatalf("open result: status %q, checkboxes %#v", model.status.text, model.checked)
 			}
 		})
+	}
+}
+
+func TestOpenKeepsHighlightedAndCheckedApart(t *testing.T) {
+	model := renderTestModel()
+	var opened []string
+	model.deps.Open = func(_ context.Context, rawURL string) error {
+		opened = append(opened, rawURL)
+		return nil
+	}
+	model = selectPullRequest(t, model, "PR_api_184")
+
+	next, cmd := model.Update(tea.KeyPressMsg(tea.Key{Text: "O", Code: 'O'}))
+	if cmd != nil {
+		t.Fatal("O returned a command with nothing checked")
+	}
+	if got := next.(Model).status.text; got != "No pull requests selected." {
+		t.Fatalf("O with nothing checked: status %q", got)
+	}
+
+	model = updateModel(t, model, tea.KeyPressMsg(tea.Key{Text: "a", Code: 'a'}))
+	next, cmd = model.Update(tea.KeyPressMsg(tea.Key{Text: "o", Code: 'o'}))
+	if cmd == nil {
+		t.Fatal("o returned no command")
+	}
+	model = updateModel(t, next.(Model), cmd())
+	if want := []string{"https://github.com/acme/api/pull/184"}; !slices.Equal(opened, want) {
+		t.Fatalf("o opened %q with everything checked, want only the highlighted %q", opened, want)
+	}
+	if len(model.checked) != len(model.pullRequests) {
+		t.Fatalf("o changed the checkboxes: %#v", model.checked)
 	}
 }
 

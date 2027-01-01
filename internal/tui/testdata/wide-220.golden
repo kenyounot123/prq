@@ -16,7 +16,7 @@
                                                                                                                                                                                       │                                   │
                                                                                                                                                                                       │ ───────────────────────────────── │
                                                                                                                                                                                       │                                   │
-                                                                                                                                                                                      │ o open 2 on GitHub                │
+                                                                                                                                                                                      │ o open on GitHub                  │
                                                                                                                                                                                       ╰───────────────────────────────────╯
 
 
@@ -29,4 +29,4 @@
 
 
 
- ↑↓ move  space select  c copy 2 URLs  esc clear  o open 2  r refresh  d details  ? help                                                                                                         selection survives refresh
+ ↑↓ move  space select  c copy 2  esc unselect all  o open  O open 2  r refresh  d details  ? help                                                                                               selection survives refresh

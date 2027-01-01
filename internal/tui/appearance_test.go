@@ -182,8 +182,8 @@ func TestInspectorNeverHidesFailingChecksSilently(t *testing.T) {
 func TestCountsOfOneAreSingular(t *testing.T) {
 	model := scenario(t, "checked-one").Model(120, screenHeight)
 	rendered := ansi.Strip(model.View().Content)
-	if !strings.Contains(rendered, "copy 1 URL ") {
-		t.Fatalf("footer does not say \"copy 1 URL\":\n%s", rendered)
+	if !strings.Contains(rendered, "c copy 1 ") {
+		t.Fatalf("footer does not say \"c copy 1\":\n%s", rendered)
 	}
 
 	single := demo.Scenario{Pulls: demo.PullRequests()[:1], Cached: true}.Model(120, screenHeight)

@@ -71,5 +71,5 @@ rule      #9fa4b2
 
 |
 
-| ↑↓ move  space select  c copy 2 URLs  esc clear  o open 2  r refresh  ? help
-      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  39 secondary bold;  43 muted;  50 secondary bold;  52 muted;  60 secondary bold;  62 muted;  71 secondary bold;  73 muted;
+| ↑↓ move  space select  c copy 2  esc unselect all  o open  O open 2  ? help
+      1 secondary bold;  4 muted;  10 secondary bold;  16 muted;  24 secondary bold;  26 muted;  34 secondary bold;  38 muted;  52 secondary bold;  54 muted;  60 secondary bold;  62 muted;  70 secondary bold;  72 muted;
