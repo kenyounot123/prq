@@ -161,16 +161,16 @@ func (b binding) render(t theme, on surface) string {
 
 func (m Model) copyBinding() binding {
 	if len(m.checked) > 0 {
-		return binding{"c", "copy " + countOf(len(m.checked), "URL")}
+		return binding{"c", fmt.Sprintf("copy %d", len(m.checked))}
 	}
 	return binding{"c", "copy url"}
 }
 
-func (m Model) openBinding() binding {
+func (m Model) openCheckedBinding() binding {
 	if len(m.checked) > 0 {
-		return binding{"o", fmt.Sprintf("open %d", len(m.checked))}
+		return binding{"O", fmt.Sprintf("open %d", len(m.checked))}
 	}
-	return binding{"o", "open"}
+	return binding{"O", "open selected"}
 }
 
 func (m Model) footerLines() []string {
@@ -193,10 +193,13 @@ func (m Model) footerLines() []string {
 			m.copyBinding(),
 		}
 		if len(m.checked) > 0 {
-			bindings = append(bindings, binding{"esc", "clear"})
+			bindings = append(bindings, binding{"esc", "unselect all"})
+		}
+		bindings = append(bindings, binding{"o", "open"})
+		if len(m.checked) > 0 {
+			bindings = append(bindings, m.openCheckedBinding())
 		}
 		bindings = append(bindings,
-			m.openBinding(),
 			binding{"r", "refresh"},
 			binding{"d", "details"},
 			binding{"?", "help"},
@@ -218,10 +221,11 @@ func (m Model) footerLines() []string {
 		{"↑↓", "move"},
 		{"space", "select"},
 		{"a", "select all"},
-		{"esc", "clear"},
+		{"esc", "unselect all"},
 		m.copyBinding(),
 		{"C", "copy all URLs"},
-		m.openBinding(),
+		{"o", "open"},
+		m.openCheckedBinding(),
 		{"r", "refresh"},
 		{"d", "details"},
 		{"?", "less"},

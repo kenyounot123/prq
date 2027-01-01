@@ -141,12 +141,15 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 				return m, nil
 			}
 			return m, m.copyCmd(pullRequest.URL, "Copied pull request URL.")
-		case "o":
-			if len(m.checked) > 0 {
-				checked := m.checkedPullRequests()
-				success := fmt.Sprintf("Opened %s.", countOf(len(checked), "PR"))
-				return m, m.openCmd(checked, success)
+		case "O":
+			checked := m.checkedPullRequests()
+			if len(checked) == 0 {
+				m.status = nothingChecked
+				return m, nil
 			}
+			success := fmt.Sprintf("Opened %s.", countOf(len(checked), "PR"))
+			return m, m.openCmd(checked, success)
+		case "o":
 			pullRequest, ok := m.selectedPullRequest()
 			if !ok {
 				m.status = noPullRequestSelected
@@ -166,6 +169,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 }
 
 var noPullRequestSelected = statusLine{text: "No pull request selected.", kind: statusWarning}
+
+var nothingChecked = statusLine{text: "No pull requests selected.", kind: statusWarning}
 
 func (m Model) selectedPullRequest() (app.PullRequest, bool) {
 	rows := m.rows()

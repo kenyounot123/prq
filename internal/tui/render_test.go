@@ -90,7 +90,7 @@ func TestRenderWideAndNarrowLayouts(t *testing.T) {
 				"api#201", "web#77", "Cache session lookups",
 				"✓ approved", "✗ lint / PR Title", "changes requested",
 				"◌ checks pending", "review required",
-				"↑↓ move", "space select", "c copy 2 URLs", "esc clear", "? help",
+				"↑↓ move", "space select", "c copy 2", "esc unselect all", "o open", "O open 2", "? help",
 			} {
 				if !strings.Contains(stripped, required) {
 					t.Errorf("render missing %q", required)
@@ -353,8 +353,8 @@ func TestRenderSyncStates(t *testing.T) {
 
 func TestRenderRefreshAndHelpStates(t *testing.T) {
 	helpBindings := []string{
-		"↑↓ move", "space select", "a select all", "esc clear", "c copy url",
-		"C copy all URLs", "o open", "r refresh", "d details", "? less", "q quit",
+		"↑↓ move", "space select", "a select all", "esc unselect all", "c copy url",
+		"C copy all URLs", "o open", "O open selected", "r refresh", "d details", "? less", "q quit",
 	}
 	tests := []struct {
 		name       string
@@ -473,7 +473,7 @@ func TestRenderSelectionShowsInHeaderAndFooterWithoutStealingARow(t *testing.T) 
 		t.Fatalf("header = %q, want the picked count", lines[0])
 	}
 	footer := lines[len(lines)-1]
-	for _, want := range []string{"c copy 2 URLs", "esc clear", "selection survives refresh"} {
+	for _, want := range []string{"c copy 2", "esc unselect all", "o open", "O open 2", "selection survives refresh"} {
 		if !strings.Contains(footer, want) {
 			t.Fatalf("footer = %q, want %q", footer, want)
 		}

@@ -28,5 +28,5 @@
 
 
 
- ↑↓ move  space select  a select all  esc clear  c copy url  C copy all URLs  o open  r refresh  d details  ? less
- q quit
+ ↑↓ move  space select  a select all  esc unselect all  c copy url  C copy all URLs  o open  O open selected  r refresh
+ d details  ? less  q quit

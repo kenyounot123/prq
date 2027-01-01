@@ -45,7 +45,8 @@ group collapsing, tab group navigation and the selection tray are removed.
   Status messages still take that right-hand slot.
 
 A checked row has a violet checkbox and label. The cursor row is a solid violet
-bar. The header shows `N picked` and the footer changes to `c copy N URLs`.
+bar. The header shows `N picked` and the footer changes to `c copy N` and adds
+`esc unselect all` and `O open N`.
 There is no separate tray.
 
 ## Interaction
@@ -56,7 +57,8 @@ There is no separate tray.
 | `Space` | Check or uncheck the highlighted pull request |
 | `a` | Check all pull requests |
 | `Esc` | Clear all checkboxes |
-| `o` | Open the picked pull requests, or the highlighted one when nothing is picked |
+| `o` | Open the highlighted pull request |
+| `O` | Open every checked pull request |
 | `c` | Copy checked URLs, or the highlighted URL when none are checked |
 | `C` | Copy all pull request URLs |
 | `r` | Refresh |

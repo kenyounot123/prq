@@ -66,7 +66,7 @@ Select pull requests with <kbd>Space</kbd>, then press <kbd>c</kbd>. prq copies 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/selection-dark.svg">
-  <img alt="Two pull requests checked, with the footer offering to copy 2 URLs" src="docs/assets/selection-light.svg">
+  <img alt="Two pull requests checked, with the footer offering to copy or open both" src="docs/assets/selection-light.svg">
 </picture>
 </p>
 
@@ -84,8 +84,9 @@ No. prq calls `gh` with a fixed set of read-only queries and refuses everything 
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move the highlight |
 | <kbd>Space</kbd> | Check or uncheck the highlighted pull request |
 | <kbd>a</kbd> | Check all |
-| <kbd>Esc</kbd> | Clear all checkboxes |
-| <kbd>o</kbd> | Open checked pull requests in the browser, or the highlighted one when none are checked |
+| <kbd>Esc</kbd> | Uncheck all |
+| <kbd>o</kbd> | Open the highlighted pull request in the browser |
+| <kbd>O</kbd> | Open every checked pull request in the browser |
 | <kbd>c</kbd> | Copy checked URLs, or the highlighted one when none are checked |
 | <kbd>C</kbd> | Copy all URLs |
 | <kbd>r</kbd> | Refresh from GitHub |
